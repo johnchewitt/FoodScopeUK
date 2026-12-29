@@ -103,6 +103,15 @@ def main(argv: list[str] | None = None) -> int:
     risk.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json (the council list)")
     risk.add_argument("--out", default=None, help="output root (default: public/data)")
 
+    fid = sub.add_parser("fetch-identifiers", help="ONLINE: only on GitHub Actions — download OS Open UPRN and OS Open USRN (OS Downloads API), count both per council on the full-resolution BFE boundaries, cache the OS Open Linked Identifiers listing, and commit the derived counts into pipeline/raw/os-identifiers/<snapshot>/ (the source files are far too large to commit, ADR-0028)")
+    fid.add_argument("--snapshot", default=None, help="snapshot id YYYY-MM-DD (default: today, UTC)")
+    fid.add_argument("--measure-extracts", action="store_true", help="also measure per-council UPRN extract sizes (gzipped CSV uprn,x,y) and commit the size report, evidence for ADR-0028; the extracts themselves are not committed")
+
+    bid = sub.add_parser("build-identifiers", help="OFFLINE: derived OS identifier counts → <out>/snapshots/<snapshot>/identifiers/ + reports/identifiers-qa-<snapshot>.json")
+    bid.add_argument("--snapshot", required=True, help="raw os-identifiers snapshot YYYY-MM-DD")
+    bid.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json (the council list)")
+    bid.add_argument("--out", default=None, help="output root (default: public/data)")
+
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -201,6 +210,42 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"::error title=fetch-open-roads failed::{str(exc)[:900]}")
             return 1
         print(f"cached the OS Open Roads extract in {folder}")
+        return 0
+
+    if args.command == "fetch-identifiers":
+        from foodscope_pipeline.sources.ons_files import OnsFetchError
+        from foodscope_pipeline.sources.ons_lad import read_bfe
+        from foodscope_pipeline.sources.os_identifiers import fetch_identifiers
+        from foodscope_pipeline.sources.provided import load_provided
+
+        snapshot = args.snapshot or _today()
+        _annotate_warnings("foodscope_pipeline.sources.os_identifiers")
+        try:
+            bfe_path, _ = load_provided(RAW / "ons-lad-boundaries" / "may-2025-uk-bfe-v2", "ons.lad25_bfe")
+            folder = fetch_identifiers(snapshot, RAW, read_bfe(bfe_path), measure_extracts=args.measure_extracts)
+        except (OnsFetchError, OSError) as exc:
+            logging.error("fetch-identifiers failed: %s", exc)
+            _annotate_error("fetch-identifiers failed", exc)
+            return 1
+        print(f"cached the OS identifier counts in {folder}")
+        return 0
+
+    if args.command == "build-identifiers":
+        from foodscope_pipeline.identifiers import IdentifiersInputs, build_identifiers
+
+        out = Path(args.out) if args.out else DATA_DIR
+        try:
+            written = build_identifiers(
+                args.snapshot,
+                IdentifiersInputs(
+                    raw_folder=RAW / "os-identifiers" / args.snapshot,
+                    lad_indicators=DATA_DIR / "snapshots" / args.local_snapshot / "local" / "lad-indicators.json",
+                ),
+                out, REPORTS, SCHEMAS)
+        except Exception as exc:  # noqa: BLE001 (report any input problem and fail the step)
+            logging.error("build-identifiers failed: %s", exc)
+            return 1
+        print(f"wrote {len(written)} files for identifiers snapshot {args.snapshot}")
         return 0
 
     if args.command == "build-trade":

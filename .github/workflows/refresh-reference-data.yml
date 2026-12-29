@@ -26,6 +26,11 @@ name: Fetch reference data (ONS, Nomis, MHCLG, NISRA, FSA, Defra, World Bank, Df
 # The `stage7` set (snapshot 2026-10-26; John's Stage 7 brief and decision, 26 Oct 2026) adds every
 # LSOA population-weighted centroid in England and Wales (S15) and the Scottish Government's Data Zone
 # Centroids 2022 with Census 2022 population (S17), for UK-wide small areas in the Scenario Lab.
+# The `identifiers` set (Release 2, Stage 10; ADR-0028) runs `fetch-identifiers` instead of
+# `fetch-reference`: it downloads OS Open UPRN and OS Open USRN (far too large to commit), counts
+# both per council on the committed BFE boundaries, caches the OS Open Linked Identifiers listing,
+# and commits only the derived counts and schemas into pipeline/raw/os-identifiers/<snapshot>/,
+# with a measured size report for the per-council UPRN extracts (not committed).
 # SNAPSHOT and SET below name the set this branch fetches; earlier sets stay in their own folders.
 # The build sandbox cannot reach these sites; everything after this download runs offline from the
 # cache (same pattern as the HMRC ingest, ADR-0016). Data reaches `main` only through a pull request.
@@ -50,7 +55,7 @@ jobs:
   fetch:
     name: Fetch reference files
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90  # the identifiers set downloads OS Open UPRN (~40 m rows) and assigns every point
     env:
       SNAPSHOT: "2026-10-26"
       SET: "stage7"
@@ -66,6 +71,7 @@ jobs:
 
       - name: Download
         id: download
+        if: env.SET != 'identifiers'
         continue-on-error: true
         working-directory: pipeline
         run: uv run foodscope-pipeline fetch-reference --snapshot "$SNAPSHOT" --set "$SET"
@@ -77,13 +83,20 @@ jobs:
         working-directory: pipeline
         run: uv run foodscope-pipeline fetch-open-roads --snapshot "$SNAPSHOT"
 
+      - name: OS identifier counts (identifiers set)
+        id: identifiers
+        if: env.SET == 'identifiers'
+        continue-on-error: true
+        working-directory: pipeline
+        run: uv run foodscope-pipeline fetch-identifiers --snapshot "$SNAPSHOT" --measure-extracts
+
       - name: Summary
         if: always()
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json, os, pathlib
           snap = os.environ["SNAPSHOT"]
-          for publisher in ("ons", "nomis", "mhclg", "nisra", "fsa", "defra", "worldbank", "dft", "scotgov", "emodnet", "os", "osni", "translink"):
+          for publisher in ("ons", "nomis", "mhclg", "nisra", "fsa", "defra", "worldbank", "dft", "scotgov", "emodnet", "os", "os-identifiers", "osni", "translink"):
               path = pathlib.Path(f"pipeline/raw/{publisher}/{snap}/index.json")
               print(f"### {publisher} {snap}\n")
               if not path.is_file():
@@ -109,7 +122,7 @@ jobs:
           fi
 
       - name: Fail if a download failed
-        if: steps.download.outcome == 'failure' || steps.roads.outcome == 'failure'
+        if: steps.download.outcome == 'failure' || steps.roads.outcome == 'failure' || steps.identifiers.outcome == 'failure'
         run: |
           echo "::error::At least one publisher's download failed; see the Download step's log."
           exit 1

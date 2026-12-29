@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://johnchewitt.github.io/FoodScopeUK/schemas/identifiers-council-counts.schema.json",
+  "title": "IdentifiersCouncilCounts",
+  "description": "Addressable locations (OS Open UPRN, S39) and streets (OS Open USRN, S40) per Great Britain council, assigned point-in-polygon on the full-resolution BFE council boundaries in EPSG:27700 (ADR-0020, ADR-0028). Counts are of identifiers, not dwellings or households. Northern Ireland's councils are listed under notCovered: the products cover Great Britain only. Written by `foodscope-pipeline build-identifiers`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "snapshot", "totals", "councils", "notCovered"],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "snapshot": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uprns", "uprnsAssigned", "uprnsUnassigned", "usrnsAssigned"],
+      "properties": {
+        "uprns": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Rows in the OS Open UPRN edition (assigned + unassigned)."
+        },
+        "uprnsAssigned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uprnsUnassigned": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Points in no council polygon (at sea, outside the boundary edition); never redistributed."
+        },
+        "usrnsAssigned": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "councils": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "uprns", "usrns"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[ESW]\\d{8}$",
+            "description": "ONS council code (England, Scotland, Wales; the products cover GB only)."
+          },
+          "uprns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "usrns": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "notCovered": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["codes", "reason"],
+      "properties": {
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^N\\d{8}$"
+          },
+          "description": "Northern Ireland council codes, listed as not covered rather than padded with zeros."
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
