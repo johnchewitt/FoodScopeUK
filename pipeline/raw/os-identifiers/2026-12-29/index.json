@@ -1,0 +1,43 @@
+{
+  "files": [
+    {
+      "id": "os.open_uprn_downloads",
+      "file": "os-open-uprn-downloads.json",
+      "url": "https://api.os.uk/downloads/v1/products/OpenUPRN/downloads",
+      "sourceId": "S39",
+      "licence": "Open Government Licence v3.0",
+      "description": "OS Open OpenUPRN: OS Downloads API list of files (formats, areas, sizes, checksums)",
+      "json_kind": "any",
+      "httpStatus": 200,
+      "bytes": 459,
+      "sha256": "57c93e1af7ea30a4bbaa0506d07b5f0427d64dfd749023388ba38aa4f2736d87",
+      "retrievedAt": "2026-12-29T22:06:43Z"
+    },
+    {
+      "id": "os.open_usrn_downloads",
+      "file": "os-open-usrn-downloads.json",
+      "url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads",
+      "sourceId": "S40",
+      "licence": "Open Government Licence v3.0",
+      "description": "OS Open OpenUSRN: OS Downloads API list of files (formats, areas, sizes, checksums)",
+      "json_kind": "any",
+      "httpStatus": 200,
+      "bytes": 237,
+      "sha256": "9c2bc02435b3a8db1457e6208be3095215f48ce65f7714f21fad5831d0aadbe4",
+      "retrievedAt": "2026-12-29T22:06:43Z"
+    },
+    {
+      "id": "os.open_lids_downloads",
+      "file": "os-open-lids-downloads.json",
+      "url": "https://api.os.uk/downloads/v1/products/LIDS/downloads",
+      "sourceId": "S41",
+      "licence": "Open Government Licence v3.0",
+      "description": "OS Open LIDS: OS Downloads API list of files (formats, areas, sizes, checksums)",
+      "json_kind": "any",
+      "httpStatus": 200,
+      "bytes": 3327,
+      "sha256": "2690cdcc4b508edaca98f7435b86cbd271095f4f531a72543023a02b8dfcc1b8",
+      "retrievedAt": "2026-12-29T22:06:44Z"
+    }
+  ]
+}
