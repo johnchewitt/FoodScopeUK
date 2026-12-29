@@ -4,6 +4,8 @@ import { rateIndicator } from "@/features/access/indicators";
 import { describeDataError } from "@/services/data/errors";
 import {
   beyondIndicator,
+  careHomesIndicator,
+  floodResidentsIndicator,
   identifierRow,
   noCarIndicator,
   populationIndicator,
@@ -21,6 +23,8 @@ const PROFILE_KPI_LABELS = [
   "Households with no car or van",
   "Addressable properties (UPRN)",
   "Streets (USRN)",
+  "Registered care homes (CQC)",
+  "Residents in flood-risk areas (RoFRS)",
 ];
 
 const NI_IDENTIFIERS_NOTE =
@@ -161,6 +165,113 @@ export function ProfileKpis() {
         />
       )}
       <IdentifierKpis p={p} />
+      <HazardCareKpis p={p} />
+    </>
+  );
+}
+
+const ENGLAND_ONLY_CARE =
+  "CQC registers England; the CIW, Care Inspectorate and RQIA registers are not yet onboarded";
+const ENGLAND_ONLY_FLOOD = "RoFRS covers England; the NRW, SEPA and DfI Rivers extents are not yet onboarded";
+
+/** Stage 11: care homes (CQC) and flood exposure (EA RoFRS), optional until published. */
+function HazardCareKpis({ p }: { p: ProfileData }) {
+  const c = p.council;
+  if (!c) return null;
+  const english = c.nation === "England";
+
+  let care;
+  if (!p.care.listed) {
+    care = (
+      <KpiCard
+        label="Registered care homes (CQC)"
+        state="empty"
+        emptyText="Data unavailable"
+        note="The care-register data refresh has not run yet"
+      />
+    );
+  } else if (p.care.error) {
+    care = (
+      <KpiCard label="Registered care homes (CQC)" state="error" note={describeDataError(p.care.error)} />
+    );
+  } else if (!p.care.doc) {
+    care = <KpiCard label="Registered care homes (CQC)" state="loading" />;
+  } else if (!english) {
+    care = (
+      <KpiCard
+        label="Registered care homes (CQC)"
+        state="empty"
+        emptyText="Data unavailable"
+        note={ENGLAND_ONLY_CARE}
+      />
+    );
+  } else {
+    const row = p.care.doc.councils.find((r) => r.code === c.code);
+    care = row ? (
+      <KpiCard
+        label="Registered care homes (CQC)"
+        state="ready"
+        indicator={careHomesIndicator(c, p.care.doc, row.careHomes)}
+        detail={`${formatCount(row.beds)} registered beds · edition ${p.care.doc.edition}`}
+      />
+    ) : (
+      <KpiCard
+        label="Registered care homes (CQC)"
+        state="empty"
+        emptyText="Data unavailable"
+        note="Not in this register edition"
+      />
+    );
+  }
+
+  let flood;
+  if (!p.flood.listed) {
+    flood = (
+      <KpiCard
+        label="Residents in flood-risk areas (RoFRS)"
+        state="empty"
+        emptyText="Data unavailable"
+        note="The flood-extent data refresh has not run yet (gate G22)"
+      />
+    );
+  } else if (p.flood.error) {
+    flood = (
+      <KpiCard
+        label="Residents in flood-risk areas (RoFRS)"
+        state="error"
+        note={describeDataError(p.flood.error)}
+      />
+    );
+  } else if (!p.flood.doc) {
+    flood = <KpiCard label="Residents in flood-risk areas (RoFRS)" state="loading" />;
+  } else if (!english) {
+    flood = (
+      <KpiCard
+        label="Residents in flood-risk areas (RoFRS)"
+        state="empty"
+        emptyText="Data unavailable"
+        note={ENGLAND_ONLY_FLOOD}
+      />
+    );
+  } else {
+    const row = p.flood.doc.councils.find((r) => r.code === c.code);
+    const bands = row ? Object.values(row.bands) : [];
+    const population = bands.reduce((sum, b) => sum + (b?.population ?? 0), 0);
+    const areas = bands.reduce((sum, b) => sum + (b?.areas ?? 0), 0);
+    flood = (
+      <KpiCard
+        label="Residents in flood-risk areas (RoFRS)"
+        state="ready"
+        indicator={floodResidentsIndicator(c, p.flood.doc, population, areas)}
+        detail={`${formatCount(areas)} small areas · centroid-in-extent · estimated exposure`}
+      />
+    );
+  }
+
+  return (
+    <>
+      {care}
+      {flood}
     </>
   );
 }

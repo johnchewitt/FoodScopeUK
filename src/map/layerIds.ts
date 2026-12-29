@@ -28,6 +28,9 @@ export const CONTEXT_COUNCILS_DATASET_ID = "context.council_context";
 export const CONTEXT_PRODUCTION_DATASET_ID = "context.uk_production";
 /** Release 2, Stage 10: UPRN and USRN counts per council (OS Open Identifiers, GB). */
 export const IDENTIFIERS_COUNTS_DATASET_ID = "identifiers.council_counts";
+/** Release 2, Stage 11: flood exposure (EA RoFRS) and care homes (CQC) per council. */
+export const HAZARD_FLOOD_DATASET_ID = "hazard.flood_exposure";
+export const ESTABLISHMENTS_CARE_DATASET_ID = "establishments.care_homes";
 /** Risk Explorer (Stage 6): logistics layers and the `risk` family datasets. */
 export const RISK_PORTS_LAYER_ID = "risk-ports";
 /** Draws nothing: carries the ports' data credit into the map attribution (GraphicsLayers cannot). */
