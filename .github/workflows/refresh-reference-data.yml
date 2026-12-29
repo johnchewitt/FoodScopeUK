@@ -71,7 +71,7 @@ jobs:
 
       - name: Download
         id: download
-        if: env.SET != 'identifiers'
+        if: env.SET != 'identifiers' && env.SET != 'hazards'
         continue-on-error: true
         working-directory: pipeline
         run: uv run foodscope-pipeline fetch-reference --snapshot "$SNAPSHOT" --set "$SET"
@@ -90,13 +90,21 @@ jobs:
         working-directory: pipeline
         run: uv run foodscope-pipeline fetch-identifiers --snapshot "$SNAPSHOT" --measure-extracts
 
+      - name: EA flood extents (hazards set)
+        id: hazards
+        if: env.SET == 'hazards'
+        continue-on-error: true
+        working-directory: pipeline
+        # Refuses to run while a source's download route is unverified (gate G22, ADR-0029).
+        run: uv run foodscope-pipeline fetch-hazards --snapshot "$SNAPSHOT"
+
       - name: Summary
         if: always()
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json, os, pathlib
           snap = os.environ["SNAPSHOT"]
-          for publisher in ("ons", "nomis", "mhclg", "nisra", "fsa", "defra", "worldbank", "dft", "scotgov", "emodnet", "os", "os-identifiers", "osni", "translink"):
+          for publisher in ("ons", "nomis", "mhclg", "nisra", "fsa", "defra", "worldbank", "dft", "scotgov", "emodnet", "os", "os-identifiers", "ea", "osni", "translink"):
               path = pathlib.Path(f"pipeline/raw/{publisher}/{snap}/index.json")
               print(f"### {publisher} {snap}\n")
               if not path.is_file():
@@ -122,7 +130,7 @@ jobs:
           fi
 
       - name: Fail if a download failed
-        if: steps.download.outcome == 'failure' || steps.roads.outcome == 'failure' || steps.identifiers.outcome == 'failure'
+        if: steps.download.outcome == 'failure' || steps.roads.outcome == 'failure' || steps.identifiers.outcome == 'failure' || steps.hazards.outcome == 'failure'
         run: |
           echo "::error::At least one publisher's download failed; see the Download step's log."
           exit 1
