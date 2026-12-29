@@ -662,6 +662,22 @@ Defra pocketbook CSV of CPIH food and non-alcoholic beverages since 2020 (S05) f
 
 ---
 
+### S39 — OS Open UPRN 🟡 (onboarded 29 Dec 2026; first fetch pending, gate G20)
+
+OS Downloads API `https://api.os.uk/downloads/v1/products/OpenUPRN/downloads` (OGL v3.0; licence verified on the OS product pages, 29 Dec 2026). Every addressable location in Great Britain as a point with its Unique Property Reference Number (about 40 million rows; CSV zip, hundreds of MB). UPRNs are allocated by local authorities through GeoPlace (England and Wales) and the Improvement Service (Scotland); their use is mandated in central government. Far too large to commit: `fetch-identifiers` (GitHub Actions, ADR-0028) downloads it to a temporary folder, checks size and MD5 against the listing, records the header it actually finds (`uprn-schema.json`; expected `UPRN`, `X_COORDINATE`, `Y_COORDINATE` — confirmed at fetch, never assumed) and commits only `uprn-council-counts.csv`: addressable locations per council, point-in-polygon on the full-resolution BFE boundaries in EPSG:27700 (the edition that assigns stores, ADR-0020). Points in no council are counted as unassigned, never redistributed.
+
+- **Meaning:** a count of addressable location identifiers — not dwellings, households or delivery points. Never compared with Census household counts without saying so.
+- **Limits:** Great Britain only; Northern Ireland's Pointer is not an open product (§9). Coordinates are BNG for all of GB, including Scotland.
+- **Verify (G20):** first Actions run records the real header, totals and checksums here; recount three councils (one per GB nation) independently from the raw file.
+
+### S40 — OS Open USRN 🟡 (onboarded 29 Dec 2026; first fetch pending, gate G20)
+
+OS Downloads API `https://api.os.uk/downloads/v1/products/OpenUSRN/downloads` (OGL v3.0; licence verified on the OS product pages, 29 Dec 2026). Every street in Great Britain with its Unique Street Reference Number and a simplified line geometry (about 1.6 million; GeoPackage, about 216 MB), allocated by highway authorities under statutory duty through the National Street Gazetteer. Fetched like S39: the layer and fields actually found are recorded (`usrn-schema.json`), and only `usrn-council-counts.csv` is committed — streets per council, a point on each line against the BFE boundaries. A street crossing councils is counted once, where that point falls (stated with the figure).
+
+### S41 — OS Open Linked Identifiers 🟡 (listing cached; data deferred)
+
+OS Downloads API `https://api.os.uk/downloads/v1/products/LIDS/downloads` (OGL v3.0). The authoritative UPRN↔USRN↔TOID relationships, no geometry. Stage 10 caches and records the downloads listing only; the relationship files are processed by the Release 2 stage that consumes them (council uploads and street analysis). Recorded now so the source, licence and cadence are on the Evidence page from the start.
+
 ## 9. Known gaps and substitutes
 
 | Need in brief | Situation | Approach |
@@ -671,6 +687,7 @@ Defra pocketbook CSV of CPIH food and non-alcoholic beverages since 2020 (S05) f
 | Supermarket-level supply chains | Not public | Out of scope (P5) |
 | Realistic travel-time catchments | Requires routing | Release 1 straight-line (labelled); Release 3 pre-computed network times (OSM + documented speeds) |
 | UK-wide comparable deprivation | Indices differ by nation and year | Within-nation deciles; comparability warnings |
+| Addressable properties and streets in Northern Ireland | UPRN/USRN are GB products; Pointer (LPS) is not open | Profiles state the gap, never zeros; verify Pointer's licence before any NI identifier work (backlog) |
 | PPFI for Northern Ireland (v2) | Unconfirmed | Gate in Stage 2; NI-native indicator set as fallback |
 | Food import entry-point dependency by commodity | Published for food groups only (UKFSR 3_2_2a/b, S03); DfT records no commodity for unitised traffic (S23) | Risk Explorer and Scenario B show UKFSR's published shares; DfT tonnage shown as all-cargo context; HMRC port data only if verified (S28) |
 | Climate/agricultural risk indicators | No authoritative per-commodity or sub-national index identified | FAO water stress by country (S30, John's choice, 25 Oct 2026), labelled national; no invented scores |
@@ -692,6 +709,7 @@ Defra pocketbook CSV of CPIH food and non-alcoholic beverages since 2020 (S05) f
 - Port locations (where DfT gives none): EMODnet Human Activities, Main ports (Eurofish, Cogea), CC BY 4.0.
 - Road corridors: Contains OS data © Crown copyright and database right 2026 (OS Open Roads). Northern Ireland: © OpenStreetMap contributors (ODbL), with a link to https://www.openstreetmap.org/copyright.
 - Scotland's Data Zone centroids (Scenario Lab): Copyright Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024 (the record's own statement).
+- Identifier counts (UPRN, USRN): Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026 (OS Open ID policy; exact wording to confirm against the products' copyright files at the first fetch, G20).
 - Railway lines (Northern Ireland): Contains public sector information licensed under the Open Government Licence v3.0. Source: Translink (NI Railways), OpenDataNI.
 - Basemap © Esri and its data providers (rendered by the SDK).
 

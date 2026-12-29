@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Staged delivery plan |
-| **Version** | 0.9 — 26 October 2026 (review of Stage 7: five improvements on `review/stage-7`, docs/reviews/2026-10-26-review-stage-7.md; Stage 7's module PR #22 merged into `data/stage-7-inputs`, not main, so it reaches main with the review through PR #23. Earlier the same day, 0.8: the sixteen Food Origins baskets: data step on `data/trade-16-baskets`, gate G3 cleared, §5.3 item done. Earlier the same day, 0.7: Stage 6 merged to main through PR #17 and deployed; Northern Ireland road corridors from OpenStreetMap, S38, gate G16 cleared. Earlier, 0.6 — 25 October 2026: Stage 6 Risk Explorer built on `stage/6-risk-explorer`, awaiting review; earlier the same day, 0.5: Stages renumbered for John's Stage 6 brief: 6 Risk Explorer, 7 Scenario Lab, 8 Consulting Insights, 9 Hardening and Release 1; Stage 6 data step built, gates G6 and G14–G18 recorded) |
+| **Version** | 1.0 — 29 December 2026 (Release 1 tagged `v1.0`; Release 2 redefined as stages 10–13: open identifiers and flood vulnerability, John's plan; Stage 10 built: `fetch-identifiers`/`build-identifiers`, the `identifiers` family and the profile cards; gates G20–G21 added). Earlier, 0.9 — 26 October 2026 (review of Stage 7: five improvements on `review/stage-7`, docs/reviews/2026-10-26-review-stage-7.md; Stage 7's module PR #22 merged into `data/stage-7-inputs`, not main, so it reaches main with the review through PR #23. Earlier the same day, 0.8: the sixteen Food Origins baskets: data step on `data/trade-16-baskets`, gate G3 cleared, §5.3 item done. Earlier the same day, 0.7: Stage 6 merged to main through PR #17 and deployed; Northern Ireland road corridors from OpenStreetMap, S38, gate G16 cleared. Earlier, 0.6 — 25 October 2026: Stage 6 Risk Explorer built on `stage/6-risk-explorer`, awaiting review; earlier the same day, 0.5: Stages renumbered for John's Stage 6 brief: 6 Risk Explorer, 7 Scenario Lab, 8 Consulting Insights, 9 Hardening and Release 1; Stage 6 data step built, gates G6 and G14–G18 recorded) |
 | **Approach** | Small, demonstrable stages. Each stage ends with working software, passing checks and a short stage report. No stage starts while its verification gates are open. |
 
 ---
@@ -21,9 +21,14 @@
 | **6** | **UK Food Resilience — Risk Explorer** (supply exposure, logistics, community access) ✅ merged (PRs #15 and #17) and deployed; live checks to do | R1 | 2, 3, 5, G6, G14–G18 | Tomatoes: concentration, partners' water stress and an estimated exposure to one supplier; ports and road corridors; councils' priority places within each nation — each with "Explain this risk" |
 | **7** | **Scenario Lab** (import disruption, store closure; port and production shocks as far as the data allows) ✅ merged (PRs #21 and #23) and deployed; live checks to do | R1 | 3, 5, 6, G19 | Spanish tomato preset; close a supermarket anywhere in the UK and see the nearest-store change for every small area |
 | 8 | ConsultingWhere Insights + PDF export — merged as PR #24 and deployed (27 Oct 2026); logo supplied (D3), copy awaits approval (D7) | R1 | 5, 6, 7, D3, D7 | One-click assessment PDF that matches the screen, for a council, a commodity or a scenario |
-| 9 | Hardening and Release 1 | R1 | 1–8 | Release 1 tagged and deployed; acceptance criteria evidenced |
-| 10 | Release 2 | R2 | 9 | National access layers, Scenarios B/C, Ask FOODSCOPE, 3D globe |
-| 11 | Release 3 | R3 | 10 | Network travel times, secure LLM assistant, AGOL publishing |
+| 9 | Hardening and Release 1 — Release 1 tagged `v1.0` and released (29 Dec 2026, John); the live checks (B48, B64) and the §11 hardening items stay open in the backlog | R1 | 1–8 | Release 1 tagged and deployed; acceptance criteria evidenced |
+| 10 | **Release 2 — Open identifiers foundation** (OS Open UPRN, USRN, Linked Identifiers; ADR-0028) | R2 | 9, G20 | Any GB council profile shows authoritative property and street counts |
+| 11 | Release 2 — Hazard and care data (flood extents per nation; care-home registers) | R2 | 10 | Flood extents over the logistics view; care settings and beds in profiles |
+| 12 | Release 2 — Scenario E and council data (area disruption: flood exposure and evacuation; analysis-grade council uploads) | R2 | 10, 11 | A council's own flood outline runs the full exposure analysis |
+| 13 | Release 2 — Insights area assessment and the Great Yarmouth pilot pack | R2 | 12 | One-click area-disruption assessment PDF with the UPRN hand-off package |
+| 14 | Release 3 | R3 | 10–13 | Network travel times, secure LLM assistant, AGOL publishing |
+
+**Release 2 redefinition (29 Dec 2026, John's Release 2 plan of 18 Dec 2026, amended 29 Dec 2026).** Release 2 is the open-identifiers and flood-vulnerability programme above (stages 10–13), built in place on `main` behind the gates — no fork, no parallel deployment; the pre-stage-9 build is tagged `v1.0` for rollback. The items of the old Release 2 outline (national access layers, RK-05 weights, Scenarios B/C of spec §5.7, SS-07 overlays, Ask FOODSCOPE, 3D globe, deep profiles for all councils, benchmarking) move to the backlog, to be scheduled against Release 3. Release 3 becomes Stage 14.
 
 **Renumbering (25 Oct 2026, John's Stage 6 brief).** The Risk Explorer, planned for Release 2, becomes Stage 6 of Release 1; the Scenario Lab, Consulting Insights and Hardening stages move to 7, 8 and 9, and Releases 2 and 3 to 10 and 11 (John's decision). Gates and references below use the new numbers.
 
@@ -59,6 +64,8 @@ Each gate must be cleared (evidence recorded in `docs/stage-reports/`) before th
 | G16 ✅ | Strategic road corridors for the UK | OS Open Roads (GB); OSNI 50K transport (NI) | 6 — **GB cleared 25 Oct 2026** (S35 extract). NI: OSNI's service refused the pipeline in three runs (S34); **cleared 26 Oct 2026 with OpenStreetMap** (S38, John's file and decision), labelled community-mapped and not official |
 | G17 ✅ | Priority Places for every council: geography and lookups per nation | PPFI codes vs ONS, Scottish Government and NISRA lookups | 6 — **cleared 25 Oct 2026**: Scotland is on 2011 Data Zones (S32 lookup); all 43,538 areas assigned to the 361 councils |
 | G18 ✅ | Agricultural production regions: Defra regional and country tables, boundaries | Defra June survey files; ONS ITL1 | 6 — **cleared 25 Oct 2026**: 2025 wheat, cattle, sheep, pigs, poultry; regional sums checked (S31, S33) |
+| G20 | OS Open UPRN/USRN: real headers, sizes, checksums, attribution wording; three councils recounted from raw | First `data/**` run with `SET: identifiers`; recount script against the raw CSV | 10 |
+| G21 | ONSUD (ONS UPRN Directory): coverage (Scotland?), licence, UPRN→small-area completeness | ONS Open Geography metadata; sample join | 12 (small-area UPRN counts only) |
 | G19 ✅ | Small areas for the whole UK: a population-weighted point, council and Census population for every LSOA and Data Zone | ONS centroids for every LSOA; Scottish Government Data Zone Centroids 2022; NISRA Data Zones | 7 — **cleared 26 Oct 2026**: 46,844 small areas (35,672 LSOAs, 7,392 Scottish and 3,780 NI Data Zones) in the 361 councils; populations within 0.01 % of the published national totals (Scotland: Census 2022) (S15, S17, S16, S18) |
 
 ---
@@ -353,11 +360,21 @@ Status on 27 October 2026 (evidence in `docs/stage-reports/stage-8.md`; ADR-0027
 
 Accessibility audit (axe + manual keyboard/screen reader pass); responsive review; performance budgets enforced; error-path E2E (blocked data, malformed snapshot, map layer failure); README complete (setup, data prep, refresh, licensing, assumptions, limitations — brief §19.15); acceptance criteria evidence table (spec §9) in `docs/stage-reports/release-1.md`; tag `v1.0.0`.
 
-## 12. Stage 10 — Release 2 (outline)
+**Status (29 Dec 2026):** Release 1 tagged `v1.0` and released (John; the tag name differs from the `v1.0.0` planned here). The audit, budgets, error-path E2E, evidence table and live checks (B48, B64) were not all evidenced first: they stay open in the backlog and are not claimed.
 
-National Food Access layers (E&W LSOA, Scotland DZ2022, NI DZ2021) with per-nation tiling/lazy loading; Risk Explorer weights and sensitivity (RK-05) where components are comparable; Scenarios B (Short Straits; G13) and C (wheat); domestic production overlays (SS-07); Ask FOODSCOPE deterministic engine (AF-01..03); 3D globe for Food Origins; deep profiles for all LADs; authority-type benchmarking.
+## 12. Stages 10–13 — Release 2: open identifiers and flood vulnerability
 
-## 13. Stage 11 — Release 3 (outline)
+Scope and rationale: John's Release 2 plan (18 Dec 2026; deployment decision 29 Dec 2026). Built in place on `main`, one stage at a time behind the gates; `v1.0` is the rollback tag.
+
+**Stage 10 — Open identifiers foundation** (ADR-0028). OS Open UPRN (S39), OS Open USRN (S40) and the OS Open Linked Identifiers listing (S41) through the pipeline on the S35 pattern (derived commits, never the source files); `fetch-identifiers` (Actions, `SET: identifiers`) and `build-identifiers` (offline) publish the `identifiers` family; Profiles show addressable properties and streets per GB council, with Northern Ireland's Pointer gap stated. Exit: gate G20 cleared — real headers, totals and checksums recorded, counts for three councils (one per GB nation) recounted independently from the raw file; pipeline and app checks green; Evidence page carries the new sources.
+
+**Stage 11 — Hazard and care data.** Flood extents per nation (EA zones 2/3 and RoFRS first; NRW, SEPA, DfI as licences verify) clipped per council with precomputed intersections; care-home registers (CQC first, with bed counts; CIW, Care Inspectorate as licences verify); layers in the Risk Explorer and counts in profiles. Every nation whose licence fails ships as a stated gap.
+
+**Stage 12 — Scenario E and council data.** The area-disruption tile (flood exposure and evacuation) on the Scenario Lab pattern; analysis-grade council uploads (CSV points or UPRN list, GeoJSON points and polygons; EPSG:27700 and WGS84; an uploaded polygon can be the extent); council-scoped live recompute only, session-only, badged "user-supplied — not verified". Per-council UPRN extracts ship here if G20's size evidence allows (ADR-0028); small-area UPRN counts need G21 (ONSUD).
+
+**Stage 13 — Insights area assessment and pilot.** The fourth assessment (area disruption) with the UPRN hand-off work package ("match affected UPRNs against the authority's registers, on the authority's systems"); exports; the Great Yarmouth pilot pack for the GeoPlace/OS conversation. Wording audit against the plan's guardrails: exposure, never a vulnerability score; areas and properties, never people.
+
+## 13. Stage 14 — Release 3 (outline)
 
 Pre-computed network travel times (OSM network, documented speeds, snapping report, validation against an external router per the accessibility standard); secure serverless backend for LLM assistant (grounded tool calls only) and optional live trade proxy; ArcGIS Online publishing scripts (CI secrets, idempotent overwrite, item metadata with licences).
 
@@ -398,6 +415,9 @@ Rules of engagement:
 
 | Date | Decision | Ref |
 |---|---|---|
+| 2026-12-29 | Release 1 tagged `v1.0` and released (B48, B64 live checks stay open); deploy workflow gains a `ref` input (PR #27) so any tag or branch deploys from the Actions tab | §11 |
+| 2026-12-29 | Release 2 redefined as the open-identifiers and flood-vulnerability programme, stages 10–13, built in place on `main`; old Release 2 outline items to the backlog; Release 3 becomes Stage 14 | John's Release 2 plan; §12 |
+| 2026-12-29 | OS identifier sources onboarded on the derived-commits pattern; council counts now, extracts and small-area counts gated on evidence (G20, G21) | ADR-0028 |
 | 2026-10-23 | Static-first architecture with Python pipeline | ADR-01, ADR-07 |
 | 2026-10-23 | TypeScript pinned to 6.0.x (lint toolchain does not yet support 7.x) | Architecture §2 |
 | 2026-10-23 | Calcite pinned to 5.1.x to align with SDK 5.1 | Architecture §2 |

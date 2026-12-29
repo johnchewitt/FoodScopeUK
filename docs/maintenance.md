@@ -8,6 +8,7 @@ How to keep FOODSCOPE UK current and deployed (Stage 8 deliverable). Commands ar
 |---|---|---|
 | Monthly, after HMRC's release (usually mid-month) | Trade data: new month, revisions of provisional months | §2 |
 | When a source publishes a new edition | Stores (GEOLYTIX), population (ONS mid-year), PPFI, IoD, Defra balances, DfT ports, UKFSR, water stress | §3 |
+| Quarterly (OS Open UPRN) / monthly (OS Open USRN), with each Release 2 data branch | Identifier counts per council: push a `data/**` branch with `SET: identifiers`, then `build-identifiers` and `publish` by pull request (ADR-0028) | §3 |
 | Before the key expires (at most yearly) | ArcGIS API key rotation | `docs/setup/arcgis-api-key.md` §5 |
 | Monthly, and before any release | Dependency audit and updates | §5 |
 | After any dependency change | Third-party notices | `node scripts/third-party-notices.mjs` (a test fails if it is stale) |
