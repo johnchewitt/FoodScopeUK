@@ -26,6 +26,8 @@ export const REGISTER_GROCERS_MIN_ZOOM = 7.5;
 export const PROFILE_AREAS_LAYER_ID = "profile-small-areas";
 export const CONTEXT_COUNCILS_DATASET_ID = "context.council_context";
 export const CONTEXT_PRODUCTION_DATASET_ID = "context.uk_production";
+/** Release 2, Stage 10: UPRN and USRN counts per council (OS Open Identifiers, GB). */
+export const IDENTIFIERS_COUNTS_DATASET_ID = "identifiers.council_counts";
 /** Risk Explorer (Stage 6): logistics layers and the `risk` family datasets. */
 export const RISK_PORTS_LAYER_ID = "risk-ports";
 /** Draws nothing: carries the ports' data credit into the map attribution (GraphicsLayers cannot). */

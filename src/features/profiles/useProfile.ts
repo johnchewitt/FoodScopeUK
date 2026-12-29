@@ -5,7 +5,12 @@ import { councilProvision, filterWhereClause, type Provision } from "@/analysis/
 import { useAccess } from "@/features/access/useAccess";
 import { areaTotals } from "@/features/access/model";
 import { useTradeIndex } from "@/features/origins/useOrigins";
-import { areaDatasetIds, CONTEXT_COUNCILS_DATASET_ID, CONTEXT_PRODUCTION_DATASET_ID } from "@/map/layerIds";
+import {
+  areaDatasetIds,
+  CONTEXT_COUNCILS_DATASET_ID,
+  CONTEXT_PRODUCTION_DATASET_ID,
+  IDENTIFIERS_COUNTS_DATASET_ID,
+} from "@/map/layerIds";
 import { familySnapshot, findDataset, useManifest } from "@/services/data/queries";
 import { useValidatedDataset, validatedDatasetQuery } from "@/services/data/useDataset";
 import { validateTradeSnapshot } from "@/services/data/validate";
@@ -25,6 +30,7 @@ import {
   validateAreaBoundaries,
   validateAreaIndicators,
   validateCouncilContext,
+  validateIdentifierCounts,
   validateUkProduction,
 } from "./validate";
 
@@ -153,6 +159,16 @@ export function useProfile() {
   const manifest = useManifest();
   const a = useAccess();
   const contextQuery = useValidatedDataset(CONTEXT_COUNCILS_DATASET_ID, validateCouncilContext);
+  // Release 2, Stage 10: optional until the identifiers family is published; the profile stays
+  // usable without it, and the KPI cards say the data refresh has not run yet.
+  const identifiersListed = useMemo(
+    () => Boolean(findDataset(manifest.data, IDENTIFIERS_COUNTS_DATASET_ID)),
+    [manifest.data],
+  );
+  const identifiersQuery = useValidatedDataset(
+    identifiersListed ? IDENTIFIERS_COUNTS_DATASET_ID : null,
+    validateIdentifierCounts,
+  );
   const deepCodes = useMemo(() => deepCouncils(manifest.data), [manifest.data]);
 
   const councils = useMemo<CouncilRow[] | null>(
@@ -220,8 +236,14 @@ export function useProfile() {
     deep,
     map,
     areaMap,
+    identifiers: {
+      listed: identifiersListed,
+      doc: identifiersQuery.data ?? null,
+      error: identifiersQuery.error ?? null,
+    },
     sources: {
       context: findDataset(manifest.data, CONTEXT_COUNCILS_DATASET_ID),
+      identifiers: findDataset(manifest.data, IDENTIFIERS_COUNTS_DATASET_ID),
       contextSnapshot: familySnapshot(manifest.data, "context"),
       localSnapshot: familySnapshot(manifest.data, "local"),
       areasSnapshot: familySnapshot(manifest.data, "areas"),

@@ -250,5 +250,32 @@
     "licence": "Open Database License (ODbL) 1.0",
     "status": "verified",
     "notes": "Community-mapped, not official data, used for Northern Ireland's road corridors because DfI's Highway Network has no open geometry and OSNI's open transport layer could not be fetched (John's decision, 26 Oct 2026). Geofabrik roads layer (fclass, ref), WGS84: 251 motorway, 4,016 primary and 6,231 secondary lines; motorways and primary roads kept, merged by road number. © OpenStreetMap contributors."
+  },
+  {
+    "id": "S39",
+    "title": "OS Open UPRN (Great Britain)",
+    "publisher": "Ordnance Survey",
+    "url": "https://api.os.uk/downloads/v1/products/OpenUPRN/downloads",
+    "licence": "Open Government Licence v3.0",
+    "status": "verified",
+    "notes": "Every addressable location in Great Britain as a point with its Unique Property Reference Number (about 40 million; CSV, hundreds of MB zipped), allocated by local authorities through GeoPlace (England and Wales) and the Improvement Service (Scotland). Processed on GitHub Actions (ADR-0028): counts per council by point-in-polygon on the BFE boundaries; the file itself is never committed. Counts are of identifiers, not dwellings. Northern Ireland's Pointer is not an open product. Contains OS, Royal Mail and GeoPlace data (OS Open ID policy attribution)."
+  },
+  {
+    "id": "S40",
+    "title": "OS Open USRN (Great Britain)",
+    "publisher": "Ordnance Survey",
+    "url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads",
+    "licence": "Open Government Licence v3.0",
+    "status": "verified",
+    "notes": "Every street in Great Britain with its Unique Street Reference Number and a simplified line geometry (about 1.6 million; GeoPackage, about 216 MB), allocated by highway authorities under statutory duty. Processed on GitHub Actions (ADR-0028): streets per council by a point on each line against the BFE boundaries; the file itself is never committed. Contains OS data (c) Crown copyright and database right."
+  },
+  {
+    "id": "S41",
+    "title": "OS Open Linked Identifiers",
+    "publisher": "Ordnance Survey",
+    "url": "https://api.os.uk/downloads/v1/products/LIDS/downloads",
+    "licence": "Open Government Licence v3.0",
+    "status": "verified",
+    "notes": "Authoritative relationships between UPRNs, USRNs and TOIDs. The downloads listing is cached and recorded (Stage 10); the relationship files are processed by the stage that consumes them (council uploads and street analysis, Release 2 stages 12-13). No geometry: coordinates come from OS Open UPRN and USRN."
   }
 ]

@@ -6,6 +6,7 @@
 import { formatCount, formatKm, formatPopulation } from "@/analysis/format";
 import type { Beyond, Concentration } from "@/analysis/profile";
 import { STORE_LAYER_LABELS } from "@/analysis/retail";
+import type { IdentifiersCouncilCounts } from "@/types/generated/identifiers-council-counts";
 import type { Indicator } from "@/types/indicator";
 import type { CouncilRow } from "./model";
 
@@ -366,5 +367,56 @@ export function areaClassIndicator(
     scope: "local",
     ...(within ? { comparabilityGroup: `ranked within ${within}` } : {}),
     ...(value === null ? { missingReason: "not_covered" as const } : {}),
+  };
+}
+
+/** Release 2, Stage 10: OS Open Identifiers (S39, S40) — Great Britain only. */
+export type IdentifierRow =
+  { kind: "counts"; uprns: number; usrns: number } | { kind: "notCovered"; reason: string };
+
+export function identifierRow(doc: IdentifiersCouncilCounts, code: string): IdentifierRow | null {
+  const row = doc.councils.find((c) => c.code === code);
+  if (row) return { kind: "counts", uprns: row.uprns, usrns: row.usrns };
+  if (doc.notCovered.codes.includes(code)) return { kind: "notCovered", reason: doc.notCovered.reason };
+  return null;
+}
+
+export function uprnsIndicator(
+  c: CouncilRow,
+  doc: IdentifiersCouncilCounts,
+  uprns: number,
+): Indicator<number> {
+  return {
+    id: "profile.uprns",
+    label: "Addressable properties (UPRN)",
+    value: uprns,
+    unit: "addressable locations",
+    provenance: "derived",
+    sourceIds: ["S39"],
+    referencePeriod: `OS Open UPRN edition, snapshot ${doc.snapshot}`,
+    coverage: area(c),
+    method:
+      "Unique Property Reference Numbers (OS Open UPRN) whose point falls in the council's full-resolution boundary (point-in-polygon, EPSG:27700). A count of addressable locations, not of dwellings or households. Great Britain product: Northern Ireland's Pointer is not open data.",
+    scope: "local",
+  };
+}
+
+export function usrnsIndicator(
+  c: CouncilRow,
+  doc: IdentifiersCouncilCounts,
+  usrns: number,
+): Indicator<number> {
+  return {
+    id: "profile.usrns",
+    label: "Streets (USRN)",
+    value: usrns,
+    unit: "streets",
+    provenance: "derived",
+    sourceIds: ["S40"],
+    referencePeriod: `OS Open USRN edition, snapshot ${doc.snapshot}`,
+    coverage: area(c),
+    method:
+      "Unique Street Reference Numbers (OS Open USRN) counted in the council where a point on the street's line falls (EPSG:27700). Streets, footpaths and tracks as the highway authorities record them. Great Britain product: Northern Ireland's Pointer is not open data.",
+    scope: "local",
   };
 }
