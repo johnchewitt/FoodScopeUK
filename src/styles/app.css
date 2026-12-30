@@ -562,6 +562,36 @@
 .kpi-strip:focus-visible .kpi-card {
   box-shadow: var(--fs-glow-focus);
 }
+/* Paging buttons at the ends of the row, on the side with more cards. */
+.kpi-page {
+  position: absolute;
+  z-index: 11;
+  top: calc(var(--fs-gap) + (var(--fs-kpi-h) - 32px) / 2);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--fs-line-strong);
+  background: var(--fs-bg);
+  color: var(--fs-text);
+  cursor: pointer;
+}
+.kpi-page:hover {
+  color: var(--fs-cyan);
+}
+.kpi-page--start {
+  left: calc(var(--content-left) - 6px);
+}
+.kpi-page--end {
+  right: calc(var(--content-right) - 6px);
+}
+@media (max-width: 767px) {
+  .kpi-page {
+    display: none;
+  }
+}
 .kpi-card {
   flex: 1 1 0;
   min-width: 176px;
@@ -2905,6 +2935,11 @@ li[data-hidden-at-scale] .grocer-symbol {
 .profile-row dd {
   margin: 0;
 }
+/* A long reference period wraps instead of widening the panel (tablet overlay). */
+.profile-row .chip {
+  max-width: 100%;
+  white-space: normal;
+}
 .profile-row__hint {
   display: block;
   margin-top: 2px;
@@ -2930,6 +2965,13 @@ li[data-hidden-at-scale] .grocer-symbol {
   border-radius: var(--fs-radius-sm);
   font-size: var(--fs-text-xs);
   color: var(--fs-text-muted);
+}
+.unavailable__items {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
 }
 .unavailable strong,
 .unavailable-cell {
@@ -3014,6 +3056,11 @@ li[data-hidden-at-scale] .grocer-symbol {
 }
 .council-sample--compare {
   border: 2px dashed var(--fs-map-selection);
+}
+/* The rest of a county whose care home figure covers the selected district (drawn like the map). */
+.council-sample--county {
+  border: 1.5px dotted color-mix(in oklab, var(--fs-map-selection) 80%, transparent);
+  background: color-mix(in oklab, var(--fs-map-selection) 6%, transparent);
 }
 .compare-table th[scope="col"] {
   min-width: 140px;
@@ -4108,9 +4155,13 @@ li[data-hidden-at-scale] .grocer-symbol {
   .kpi-strip:has(> .kpi-card:nth-child(5)) > .kpi-card {
     min-width: max(136px, min(176px, calc((100% - 40px) / 5)));
   }
-  @container (max-width: 700px) {
+  @container (max-width: 760px) {
     .kpi-card {
       padding-inline: 12px;
+    }
+    /* Narrow cards need the room for the words ("Data unavailable"), not the bar. */
+    .kpi-card__empty-bar {
+      display: none;
     }
   }
 }

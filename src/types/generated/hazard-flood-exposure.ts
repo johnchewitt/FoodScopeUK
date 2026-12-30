@@ -17,7 +17,14 @@ export interface HazardFloodExposure {
   bands: ("High" | "Medium" | "Low" | "Very Low")[];
   method: string;
   totals: {
+    /**
+     * England's small areas.
+     */
     smallAreas: number;
+    /**
+     * Census residents of those areas.
+     */
+    population: number;
     flagged: number;
     /**
      * Centroids in more than one band, counted once under the most severe.
@@ -34,6 +41,14 @@ export interface HazardFloodExposure {
   councils: [
     {
       code: string;
+      /**
+       * All the council's small areas.
+       */
+      areas: number;
+      /**
+       * Census residents of all the council's small areas (the denominator).
+       */
+      population: number;
       bands: {
         High?: BandCount;
         Medium?: BandCount;
@@ -43,6 +58,14 @@ export interface HazardFloodExposure {
     },
     ...{
       code: string;
+      /**
+       * All the council's small areas.
+       */
+      areas: number;
+      /**
+       * Census residents of all the council's small areas (the denominator).
+       */
+      population: number;
       bands: {
         High?: BandCount;
         Medium?: BandCount;

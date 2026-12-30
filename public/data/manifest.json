@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-26T11:05:59Z",
+  "generatedAt": "2026-12-30T12:19:00Z",
   "generator": "foodscope-pipeline 0.1.0",
-  "snapshotId": "2026-10-26",
+  "snapshotId": "2026-12-30",
   "snapshots": {
     "areas": "2026-10-25",
     "context": "2026-10-26",
+    "establishments": "2026-12-30",
     "local": "2026-10-24",
     "register": "2026-10-24",
     "risk": "2026-10-25",
@@ -178,6 +179,33 @@
         "source": "https://assets.publishing.service.gov.uk/media/6a3d141feaee00074150f4db/AUK-chapter7-20260709.ods (sha256 5bdb534e35d2…); https://assets.publishing.service.gov.uk/media/6a994f51f5b35599aec19158/AUK-chapter8-20260709i.ods (sha256 b742e48495c4…); https://assets.publishing.service.gov.uk/media/6a327c196422bec01b1176a1/hort-dataset-25-20260625.ods (sha256 ce2a42fd2292…)",
         "retrievedAt": "2026-10-26T09:04:30Z",
         "notes": "Values as published (Agriculture in the UK shares converted from fractions to per cent; imports and exports are the sums of Defra's EU and rest-of-the-world rows where it splits them). Annual and national: never combined with HMRC monthly trade."
+      }
+    },
+    {
+      "id": "establishments.care_homes",
+      "title": "Registered care homes in England by council (CQC care directory with filters)",
+      "role": "statistical",
+      "path": "snapshots/2026-12-30/establishments/care-homes.json",
+      "format": "json",
+      "schemaId": "establishments-care",
+      "sha256": "0b7e39055cfde88efe425d5211a80caa397e075540ac75d1087e9d9d7c99abd7",
+      "bytes": 52206,
+      "sourceIds": [
+        "S44",
+        "S14",
+        "S18"
+      ],
+      "referencePeriod": "CQC care directory with filters, edition 2026-12-01; residents mid-2025",
+      "coverage": "England (CQC's register); Scotland, Wales and Northern Ireland listed as not covered",
+      "provenance": "derived",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0. Source: Office for National Statistics licensed under the Open Government Licence v3.0.",
+      "expectedCadence": "monthly",
+      "retrieval": {
+        "method": "Provided file, committed with checksums; care homes located by the file's own coordinates and assigned point-in-polygon on the BFE boundaries (EPSG:27700, ADR-0020), checked against the authority the register names.",
+        "source": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data (sha256 80fdc6e85c4a…)",
+        "retrievedAt": "2026-12-30T12:19:00Z",
+        "notes": "Register facts, not occupancy. A home registered by two providers counts once; dormant homes are included. 4 homes have no usable location in the file and are in no council's figure."
       }
     },
     {
@@ -1331,7 +1359,7 @@
       "publisher": "Ordnance Survey",
       "url": "https://api.os.uk/downloads/v1/products/OpenUPRN/downloads",
       "licence": "Open Government Licence v3.0",
-      "status": "verified",
+      "status": "to_verify",
       "notes": "Every addressable location in Great Britain as a point with its Unique Property Reference Number (about 40 million; CSV, hundreds of MB zipped), allocated by local authorities through GeoPlace (England and Wales) and the Improvement Service (Scotland). Processed on GitHub Actions (ADR-0028): counts per council by point-in-polygon on the BFE boundaries; the file itself is never committed. Counts are of identifiers, not dwellings. Northern Ireland's Pointer is not an open product. Contains OS, Royal Mail and GeoPlace data (OS Open ID policy attribution)."
     },
     {
@@ -1340,7 +1368,7 @@
       "publisher": "Ordnance Survey",
       "url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads",
       "licence": "Open Government Licence v3.0",
-      "status": "verified",
+      "status": "to_verify",
       "notes": "Every street in Great Britain with its Unique Street Reference Number and a simplified line geometry (about 1.6 million; GeoPackage, about 216 MB), allocated by highway authorities under statutory duty. Processed on GitHub Actions (ADR-0028): streets per council by a point on each line against the BFE boundaries; the file itself is never committed. Contains OS data (c) Crown copyright and database right."
     },
     {
@@ -1349,7 +1377,7 @@
       "publisher": "Ordnance Survey",
       "url": "https://api.os.uk/downloads/v1/products/LIDS/downloads",
       "licence": "Open Government Licence v3.0",
-      "status": "verified",
+      "status": "to_verify",
       "notes": "Authoritative relationships between UPRNs, USRNs and TOIDs. The downloads listing is cached and recorded (Stage 10); the relationship files are processed by the stage that consumes them (council uploads and street analysis, Release 2 stages 12-13). No geometry: coordinates come from OS Open UPRN and USRN."
     },
     {
@@ -1372,12 +1400,12 @@
     },
     {
       "id": "S44",
-      "title": "CQC care directory with filters",
+      "title": "CQC care directory with filters (England)",
       "publisher": "Care Quality Commission",
       "url": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data",
       "licence": "Open Government Licence v3.0",
-      "status": "to_verify",
-      "notes": "Monthly register of health and social care locations in England with coordinates, care-home flag and registered beds. The monthly URL is dated, so each edition arrives as a provided file (pipeline/raw/cqc-provided/<edition>/, the S38 route) with checksums; columns are found from candidates and recorded, never assumed. Register facts, not occupancy. England only: CIW, Care Inspectorate and RQIA wait on verification (B83)."
+      "status": "verified",
+      "notes": "Register of health and social care locations in England as at 1 December 2026, provided by John: 57,199 locations, 14,914 of them care homes, with coordinates, registered beds, dormancy and CQC's list of dual registrations. A home registered by two providers is counted once: 14,426 homes and 457,111 registered beds. Dormant homes are included. Register facts, not occupancy. CQC's weekly directory (edition of 23 December 2026, also provided) is the fallback: no beds or coordinates, and counties instead of districts. Names of managers and phone numbers are not kept. CQC is not the source of the analysis. England only: CIW, Care Inspectorate and RQIA wait on verification (B83)."
     }
   ]
 }

@@ -328,19 +328,23 @@ test.describe("Key figures are never hidden", () => {
     expect(c!.x + c!.width).toBeLessThanOrEqual(panel!.x); // not under the insights panel
   });
 
-  test("at 1366 px a five-card strip scrolls to the hidden card with the keyboard", async ({ page }) => {
+  test("at 1366 px a longer strip scrolls to the hidden card with the keyboard", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("./?m=profiles&lad=E08000003");
     await ready(page);
     const strip = page.locator(".kpi-strip");
-    const last = page.locator(".kpi-card").nth(4);
-    await expect(page.locator(".kpi-card")).toHaveCount(5);
-    await expect(last).toContainText("%", { timeout: 60_000 });
+    // Five Stage 5 figures, care homes (Stage 11) and one card for the figures not published yet.
+    const last = page.locator(".kpi-card").nth(6);
+    await expect(page.locator(".kpi-card")).toHaveCount(7);
+    await expect(last).toContainText("3 figures", { timeout: 60_000 });
     await expect(strip).toHaveAttribute("data-overflow-end", "true");
     await expect(strip).toHaveAttribute("tabindex", "0");
     await strip.focus();
-    await page.keyboard.press("ArrowRight", { delay: 20 });
-    for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowRight");
+    // Press until the row has no more cards to the right; its smooth scroll takes time on a slow runner.
+    await expect(async () => {
+      await page.keyboard.press("ArrowRight");
+      await expect(strip).not.toHaveAttribute("data-overflow-end", "true", { timeout: 250 });
+    }).toPass({ timeout: 30_000, intervals: [50] });
     await expect(strip).toHaveAttribute("data-overflow-start", "true");
     const [s, c] = await Promise.all([strip.boundingBox(), last.boundingBox()]);
     expect(c!.x + c!.width).toBeLessThanOrEqual(s!.x + s!.width - 15); // fully inside (strip has 16 px padding)

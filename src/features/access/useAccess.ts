@@ -211,11 +211,17 @@ export function useAccess() {
     grocers,
   ]);
 
-  const error = storesQuery.error ?? indicatorsQuery.error ?? (manifest.isError ? manifest.error : null);
+  // Council figures do not need the 8.5 MB store file: modules that can show them first read
+  // `figuresError` and treat a store failure as partial data.
+  const figuresError = indicatorsQuery.error ?? (manifest.isError ? manifest.error : null);
+  const storesError = storesQuery.error ?? null;
+  const error = storesError ?? figuresError;
   const ready = Boolean(stores && doc && map);
   return {
     status: error ? ("error" as const) : ready ? ("ready" as const) : ("loading" as const),
     error,
+    figuresError,
+    storesError,
     sources,
     stores,
     doc,

@@ -197,6 +197,27 @@ export function InsightsPanel() {
                   detail="Every small area of the UK (LSOAs 2021, Data Zones 2022 and 2021) with its Census population and three nearest supermarkets by straight line. Used by the Scenario Lab's supermarket closure."
                 />
               )}
+              {familySnapshot(manifest.data, "identifiers") && (
+                <StatusItem
+                  tone="ok"
+                  title={`Property and street counts snapshot ${familySnapshot(manifest.data, "identifiers")}`}
+                  detail="Addressable locations (OS Open UPRN) and streets (OS Open USRN) per council in Great Britain. Used by Local Authority Profiles."
+                />
+              )}
+              {familySnapshot(manifest.data, "establishments") && (
+                <StatusItem
+                  tone="ok"
+                  title={`Care homes snapshot ${familySnapshot(manifest.data, "establishments")}`}
+                  detail="Registered care homes and beds in England (CQC), by council. Used by Local Authority Profiles."
+                />
+              )}
+              {familySnapshot(manifest.data, "hazard") && (
+                <StatusItem
+                  tone="ok"
+                  title={`Flood exposure snapshot ${familySnapshot(manifest.data, "hazard")}`}
+                  detail="Residents of small areas in England where flooding from rivers or the sea is likely enough to be mapped (Environment Agency). Used by Local Authority Profiles."
+                />
+              )}
               {manifest.isError ? (
                 <StatusItem
                   tone="warn"

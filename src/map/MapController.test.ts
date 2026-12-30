@@ -53,6 +53,19 @@ beforeEach(() => {
 });
 
 describe("MapController", () => {
+  it("fits a county's box at the scale it needs, not the world view's minimum span", () => {
+    const view = fakeView();
+    new MapController(useAppStore, []).attach(view);
+    view.goTo.mockClear();
+    const norfolk: [number, number, number, number] = [0.15, 52.35, 1.74, 52.98];
+    useAppStore.getState().issueMapCommand({ type: "fitBox", bbox: norfolk });
+    const target = view.goTo.mock.calls.at(-1)![0] as { center: [number, number]; zoom: number };
+    expect(target.zoom).toBeGreaterThan(8);
+    expect(target.zoom).toBeLessThan(PROFILE_MAX_ZOOM);
+    // Between Norfolk's edges, allowing for the open panels.
+    expect(target.center[1]).toBeCloseTo(52.67, 0);
+  });
+
   it("never updates a layer inside another layer's update; nested store changes run afterwards", () => {
     const view = fakeView();
     let report: LayerStatusReporter = () => undefined;

@@ -1,0 +1,48 @@
+{
+  "snapshot": "2026-12-30",
+  "basis": "coordinates",
+  "directory": {
+    "file": "care-directory-care-homes.csv",
+    "rows": 14914,
+    "rejects": {
+      "no_coordinates": 4
+    },
+    "fieldsUsed": {
+      "name": "Location Name",
+      "postcode": "Location Postal Code",
+      "careHome": "Care home?",
+      "nursing": "Service type - Care home service with nursing",
+      "provider": "Provider ID",
+      "authority": "Location Local Authority",
+      "beds": "Care homes beds",
+      "dormant": "Dormant (Y/N)",
+      "lat": "Location Latitude",
+      "lon": "Location Longitude"
+    }
+  },
+  "totals": {
+    "registrations": 14914,
+    "dualRegistrations": 466,
+    "repeatedRegistrations": 22,
+    "careHomes": 14426,
+    "assigned": 14422,
+    "unassigned": 4,
+    "outsideEngland": 0,
+    "nursing": 4246,
+    "beds": 457111,
+    "dormant": 117,
+    "bedsUnknown": 3,
+    "population": 58834812
+  },
+  "outsideNamedAuthority": [],
+  "unassignedHomes": [
+    "Bowburn Manor, DH6 5FS",
+    "Huntsmore Lodge Care Home, SN15 2FU",
+    "Malling Grange, ME19 6XF",
+    "Sharon Road, EN53DQ"
+  ],
+  "authoritiesWithoutHomes": [
+    "City of London"
+  ],
+  "spotChecks": "Filter the provided CSV by local authority and service type and count by hand"
+}

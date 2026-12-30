@@ -99,15 +99,25 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("Profile identifier KPIs (Release 2, Stage 10)", { timeout: 40_000 }, () => {
-  it("says the data refresh has not run while the family is unpublished", async () => {
+const places = () =>
+  screen.getByText("Places, streets and care", { selector: "h3" }).closest("details")! as HTMLElement;
+
+describe("Profile identifier figures (Release 2, Stage 10)", { timeout: 40_000 }, () => {
+  it("says the counts are not published yet: one card, and the reason for each in the section", async () => {
     stubFetch({ ...baseFiles, "data/manifest.json": manifestText });
     renderAt("?m=profiles&lad=E08000003");
     await within(kpis()).findByText("588,300", {}, { timeout: 20_000 });
-    const card = kpi("Addressable properties (UPRN)");
-    expect(card).toHaveTextContent("Data unavailable");
-    expect(card).toHaveTextContent(/data refresh has not run yet/);
-    expect(kpi("Streets (USRN)")).toHaveTextContent(/data refresh has not run yet/);
+    const card = await within(kpis()).findByRole(
+      "article",
+      { name: "Not published yet" },
+      { timeout: 20_000 },
+    );
+    expect(card).toHaveTextContent(/Addressable locations, Streets \(USRN\)/);
+    expect(places()).toHaveTextContent(
+      /Addressable locations \(UPRN\)\. The counts from OS Open UPRN have not been published yet/,
+    );
+    expect(places()).toHaveTextContent(/The counts from OS Open USRN have not been published yet/);
+    expect(places()).not.toHaveTextContent(/gate G\d/); // no internal project wording
   });
 
   it("shows UPRN and USRN counts with their snapshot once published", async () => {
@@ -119,8 +129,9 @@ describe("Profile identifier KPIs (Release 2, Stage 10)", { timeout: 40_000 }, (
     renderAt("?m=profiles&lad=E08000003");
     await within(kpis()).findByText("588,300", {}, { timeout: 20_000 });
     expect(await within(kpis()).findByText("123", {}, { timeout: 20_000 })).toBeInTheDocument();
-    expect(kpi("Addressable properties (UPRN)")).toHaveTextContent(/OS Open UPRN · snapshot 2026-12-29/);
+    expect(kpi("Addressable locations (UPRN)")).toHaveTextContent(/OS Open UPRN · snapshot 2026-12-29/);
     expect(kpi("Streets (USRN)")).toHaveTextContent("45");
+    expect(within(places()).getByText("123")).toBeInTheDocument();
   });
 
   it("states the Northern Ireland gap, never zeros (P11)", async () => {
@@ -131,9 +142,9 @@ describe("Profile identifier KPIs (Release 2, Stage 10)", { timeout: 40_000 }, (
     });
     renderAt("?m=profiles&lad=N09000003");
     await within(kpis()).findByText("351,900", {}, { timeout: 20_000 });
-    const card = kpi("Addressable properties (UPRN)");
-    expect(await within(card).findByText("Data unavailable", {}, { timeout: 20_000 })).toBeInTheDocument();
-    expect(card).toHaveTextContent(/Pointer, Northern Ireland's equivalent, is not an open product/);
-    expect(card).not.toHaveTextContent(/^0$/);
+    const card = kpi("Not available here");
+    expect(card).toHaveTextContent("4 figures");
+    expect(places()).toHaveTextContent(/Northern Ireland's equivalent, Pointer, is not open data/);
+    expect(within(kpis()).queryByRole("article", { name: "Addressable locations (UPRN)" })).toBeNull();
   });
 });

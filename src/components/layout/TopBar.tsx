@@ -85,13 +85,13 @@ export function TopBar() {
           data-state={freshness.state}
           title={freshness.detail}
           onClick={() => openOverlay("evidence")}
-          aria-label={`Data freshness: ${freshness.label}. ${freshness.detail} Open evidence and limitations.`}
         >
+          {/* Named by its content, so the dates shown (full, or compact on tablets) are the name (WCAG 2.5.3). */}
           <span className="freshness__dot" aria-hidden="true" />
+          <span className="visually-hidden">Data freshness: </span>
           <span className="freshness__full">{freshness.label}</span>
-          <span className="freshness__short" aria-hidden="true">
-            {freshness.short}
-          </span>
+          <span className="freshness__short">{freshness.short}</span>
+          <span className="visually-hidden">. {freshness.detail} Open evidence and limitations.</span>
         </button>
         <div className="dim-toggle hide-compact" role="group" aria-label="Map dimension">
           <button type="button" aria-pressed="true">

@@ -54,6 +54,47 @@ def _table(workbook, sheet: str, header: tuple[str, ...]) -> list[tuple]:
     return [r for r in rows[starts[0] + 1:] if r and r[0]]
 
 
+@dataclass(frozen=True)
+class CountyRow:
+    """An English two-tier county and its districts, as MYE2 lists them."""
+
+    code: str
+    name: str
+    population: int
+    districts: tuple[str, ...]
+
+
+def read_counties(path: Path) -> list[CountyRow]:
+    """The two-tier counties of England with their districts, from MYE2's row order.
+
+    MYE2 lists each `County` row (E10) followed by its `Non-metropolitan District` rows (E07). The
+    order is checked, not trusted: the districts' populations must add up to the county's, and every
+    non-metropolitan district must belong to exactly one county.
+    """
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    try:
+        rows = _table(workbook, *MYE2)
+    finally:
+        workbook.close()
+    found: list[tuple[str, str, int, list[tuple[str, int]]]] = []
+    in_county = False
+    for code, name, geography, persons, *_ in rows:
+        if geography == "County":
+            found.append((code, str(name), persons, []))
+            in_county = True
+        elif geography == "Non-metropolitan District":
+            if not in_county:
+                raise PopulationError(f"MYE2: district {code} does not follow a county row")
+            found[-1][3].append((code, persons))
+        else:
+            in_county = False
+    for code, name, persons, districts in found:
+        total = sum(n for _, n in districts)
+        if total != persons:
+            raise PopulationError(f"MYE2: {name} ({code}) is {persons} but its districts sum to {total}")
+    return [CountyRow(code=c, name=n, population=p, districts=tuple(d for d, _ in ds)) for c, n, p, ds in found]
+
+
 def read_population(path: Path) -> tuple[dict[str, PopulationRow], int]:
     """Council rows keyed by code, and the UK total. Checks MYE2 against MYE5 and the UK total."""
     workbook = load_workbook(path, read_only=True, data_only=True)

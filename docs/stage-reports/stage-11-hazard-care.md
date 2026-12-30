@@ -77,3 +77,7 @@ B82–B85, maintenance cadences, CLAUDE.md.
 - G22: who confirms the DSP route — a session with browser access can do it and record the URL.
 - B78 evidence (extract sizes) arrives with the Stage 10 data branch now running.
 - The first CQC edition needs a person to download the monthly file (maintenance §1).
+
+## Addendum — review of 30 December 2026
+
+John provided the CQC directory first and then the care directory with filters this report expected. The care-home build was rewritten for both and publishes homes and beds for every English council; the flood route for files too large to commit, described above as working, did not exist and has been built; the Very Low band no longer counts as exposure. See `docs/reviews/2026-12-30-review-stages-9-11.md`.

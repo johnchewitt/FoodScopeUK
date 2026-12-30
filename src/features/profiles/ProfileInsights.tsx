@@ -1,6 +1,13 @@
 import { BookOpenCheck, Focus, GitCompareArrows, Info, Lightbulb, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { formatCount, formatKm, formatPopulation, formatShare } from "@/analysis/format";
+import {
+  formatByUnit,
+  formatCount,
+  formatKm,
+  formatPer10k,
+  formatPopulation,
+  formatShare,
+} from "@/analysis/format";
 import {
   breakClass,
   breakLabels,
@@ -33,6 +40,8 @@ import {
   areaNoCarIndicator,
   areaResidentsIndicator,
   beyondIndicator,
+  careBedsIndicator,
+  careRateIndicator,
   concentrationIndicator,
   decileShareIndicator,
   densityIndicator,
@@ -56,6 +65,14 @@ import {
   type CouncilRow,
   type DeepProfile,
 } from "./model";
+import {
+  careAuthority,
+  careHomeRate,
+  careHomeRateEngland,
+  councilsBBox,
+  floodExposure,
+  placeFigures,
+} from "./places";
 import { useNationalContext, useProfile, type ProfileData } from "./useProfile";
 
 /** Label + provenance-complete value (the only way a number reaches the screen, P1). */
@@ -221,6 +238,126 @@ function Overview({ c }: { c: CouncilRow }) {
         <Row label="Households with no car or van" indicator={noCarIndicator(c)} />
       </dl>
       {c.note && <p className="control-hint">{c.note}</p>}
+    </Section>
+  );
+}
+
+const formatBeds = (rate: number | null) => formatByUnit(rate, "care home beds per 10,000 residents");
+
+/**
+ * Places, streets and care (Release 2, Stages 10 and 11). Each figure with its source, or the
+ * reason it is missing. A county's care home figure is named as the county's, and one button shows
+ * the area it covers.
+ */
+function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
+  const issue = useAppStore((s) => s.issueMapCommand);
+  const figures = placeFigures(c, p);
+  const doc = p.care.doc;
+  const a = careAuthority(doc, c.code);
+  const rate = a ? careHomeRate(a.careHomes, a.population) : null;
+  const england = doc ? careHomeRateEngland(doc) : null;
+  const bedRate = a ? careHomeRate(a.beds, a.population) : null;
+  const county = p.careCounty;
+  const countyBox = county && p.councils ? councilsBBox(p.councils, county.councils) : null;
+  const flood = p.flood.doc?.councils.find((r) => r.code === c.code);
+  const gaps = figures.flatMap((f) => (f.state === "unavailable" ? [{ what: f.label, why: f.reason }] : []));
+  if (a && a.beds === null)
+    gaps.unshift({
+      what: "Registered beds",
+      why: "The CQC file in use does not record them; CQC's monthly care directory with filters does.",
+    });
+  return (
+    <Section id="places" title="Places, streets and care">
+      {doc && a && county && (
+        <p className="provision-callout" role="note" data-care-tier="county">
+          <Info size={15} aria-hidden="true" />
+          <span>
+            The care home figures are for <strong>{a.name} county</strong> ({county.councils.length}{" "}
+            districts). CQC records the authority responsible for social care, which here is the county, so
+            there is no separate figure for {c.name}.
+          </span>
+        </p>
+      )}
+      <dl className="profile-rows">
+        {figures.map((f) => {
+          if (f.state === "unavailable") return null;
+          if (f.state === "loading")
+            return (
+              <div className="profile-row" key={f.key}>
+                <dt>{f.label}</dt>
+                <dd>
+                  <SkeletonLines label={`Loading ${f.label}`} />
+                </dd>
+              </div>
+            );
+          if (f.state === "error")
+            return (
+              <div className="profile-row" key={f.key}>
+                <dt>{f.label}</dt>
+                <dd className="unavailable-cell">Could not load. {describeDataError(f.error)}</dd>
+              </div>
+            );
+          return (
+            <Row
+              key={f.key}
+              label={f.key === "care" && county ? `${f.label}, ${county.name} county` : f.label}
+              indicator={f.indicator}
+              hint={
+                f.key === "care" && a && a.nursing !== null
+                  ? `${formatCount(a.nursing)} of them provide nursing care.${a.dormant ? ` ${formatCount(a.dormant)} dormant: registered but not in use.` : ""}`
+                  : f.key === "flood" && flood
+                    ? `${formatCount(floodExposure(flood).higher)} where the chance is 1 % or more in any year (High or Medium).`
+                    : undefined
+              }
+            />
+          );
+        })}
+        {doc && a && (
+          <Row
+            label={`Care homes per 10,000 residents${county ? `, ${county.name} county` : ""}`}
+            indicator={careRateIndicator(c, doc, a, rate)}
+            hint={
+              england === null
+                ? undefined
+                : `England: ${formatPer10k(england)}. Homes differ in size, so this does not compare places or need.`
+            }
+          />
+        )}
+        {doc && a && a.beds !== null && (
+          <Row
+            label={`Registered beds${county ? `, ${county.name} county` : ""}`}
+            indicator={careBedsIndicator(c, doc, a)}
+            hint={
+              bedRate === null || doc.totals.beds === null
+                ? "Registered, not occupied."
+                : `${formatBeds(bedRate)} per 10,000 residents; England ${formatBeds(careHomeRate(doc.totals.beds, doc.totals.population))}. Registered, not occupied.`
+            }
+          />
+        )}
+      </dl>
+      {countyBox && county && (
+        <div className="button-row">
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => issue({ type: "fitBox", bbox: countyBox })}
+          >
+            <Focus size={15} aria-hidden="true" /> Show {county.name} on the map
+          </button>
+        </div>
+      )}
+      {gaps.length > 0 && (
+        <div className="unavailable" data-unavailable="places">
+          <strong>Data unavailable</strong>
+          <ul className="unavailable__items">
+            {gaps.map((g) => (
+              <li key={g.what}>
+                {g.what}. {g.why}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Section>
   );
 }
@@ -1241,6 +1378,16 @@ function Evidence({ p, c }: { p: ProfileData; c: CouncilRow }) {
             </li>
           </>
         )}
+        {p.care.doc && careAuthority(p.care.doc, c.code) && (
+          <li>
+            <ProvenanceBadge cls="derived" /> Care homes: {p.care.doc.register} (S44), edition{" "}
+            {p.care.doc.edition},{" "}
+            {p.care.doc.basis === "coordinates" ? "placed by" : "by the authority it names, not by"}{" "}
+            coordinates. {formatCount(p.care.doc.totals.registrations)} registrations in England are{" "}
+            {formatCount(p.care.doc.totals.careHomes)} homes once a home with two registrations counts once;{" "}
+            {formatCount(p.care.doc.totals.unassigned)} cannot be placed and are in no council&rsquo;s figure.
+          </li>
+        )}
         <li>
           Not included: road-network and public transport travel times (Release 3), affordability, food
           prices, council-level PPFI for councils without a deep profile, and Scotland&rsquo;s small areas
@@ -1314,9 +1461,23 @@ export function ProfileInsights() {
       <HighlightChip />
       {p.deep.deep && <AreaCard d={p.deep.deep} />}
       <Overview c={c} />
-      {p.network && <Network p={p} c={c} />}
+      <Places p={p} c={c} />
+      {p.network ? (
+        <Network p={p} c={c} />
+      ) : (
+        <section className="panel-section">
+          {p.stores.error ? (
+            <ErrorState
+              title="The store network could not be loaded"
+              body={`${describeDataError(p.stores.error)} The council's other figures are not affected.`}
+            />
+          ) : (
+            <SkeletonLines label="Loading the store network" />
+          )}
+        </section>
+      )}
       {c.deep ? (
-        p.deep.status === "error" ? (
+        p.stores.error ? null : p.deep.status === "error" ? (
           <section className="panel-section">
             <ErrorState title="Small-area data could not be loaded" body={describeDataError(p.deep.error)} />
           </section>

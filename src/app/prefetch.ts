@@ -2,11 +2,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import { TRADE_INDEX_ID } from "@/features/origins/useOrigins";
 import { loadAccess } from "@/features/access/load";
 import { preloadInsights } from "@/features/insights/load";
-import { preloadProfiles } from "@/features/profiles/load";
+import { loadProfiles } from "@/features/profiles/load";
 import { preloadRisks } from "@/features/risks/load";
 import { preloadScenarios } from "@/features/scenarios/load";
 import { preloadSeasonal } from "@/features/seasonal/load";
 import {
+  CONTEXT_COUNCILS_DATASET_ID,
+  ESTABLISHMENTS_CARE_DATASET_ID,
   LOCAL_INDICATORS_DATASET_ID,
   LOCAL_STORES_DATASET_ID,
   REFERENCE_POINTS_DATASET_ID,
@@ -52,8 +54,8 @@ export async function prefetchStartupData(
   }
   // Local Authority Profiles reads the same stores and council indicators, plus its own chunk.
   if (url.module === "profiles") {
-    preloadProfiles();
-    return prefetchAccess(client);
+    await Promise.all([prefetchAccess(client), prefetchProfile(client)]);
+    return;
   }
   // The Risk Explorer's chunk carries its own validators; its data loads with the view.
   if (url.module === "risks") preloadRisks();
@@ -83,6 +85,30 @@ export async function prefetchStartupData(
     ),
     findDataset(manifest, snapshotId)
       ? client.prefetchQuery(startup(validatedDatasetQuery(manifest, snapshotId, validateTradeSnapshot)))
+      : Promise.resolve(),
+  ]);
+}
+
+/**
+ * Local Authority Profiles: its chunk, then the council context and the care homes, beside the
+ * council indicators that prefetchAccess loads. These small files (0.2 MB) are all that the
+ * council's first figures and its outline need; the store file joins them later.
+ */
+async function prefetchProfile(client: QueryClient): Promise<void> {
+  let manifest, chunk;
+  try {
+    [manifest, chunk] = await Promise.all([client.fetchQuery(manifestQuery), loadProfiles()]);
+  } catch {
+    return;
+  }
+  await Promise.all([
+    client.prefetchQuery(
+      startup(validatedDatasetQuery(manifest, CONTEXT_COUNCILS_DATASET_ID, chunk.validateCouncilContext)),
+    ),
+    findDataset(manifest, ESTABLISHMENTS_CARE_DATASET_ID)
+      ? client.prefetchQuery(
+          startup(validatedDatasetQuery(manifest, ESTABLISHMENTS_CARE_DATASET_ID, chunk.validateCareHomes)),
+        )
       : Promise.resolve(),
   ]);
 }

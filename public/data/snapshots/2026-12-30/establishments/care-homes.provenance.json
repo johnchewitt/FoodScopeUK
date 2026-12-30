@@ -1,0 +1,27 @@
+{
+  "id": "establishments.care_homes",
+  "title": "Registered care homes in England by council (CQC care directory with filters)",
+  "role": "statistical",
+  "path": "snapshots/2026-12-30/establishments/care-homes.json",
+  "format": "json",
+  "schemaId": "establishments-care",
+  "sha256": "0b7e39055cfde88efe425d5211a80caa397e075540ac75d1087e9d9d7c99abd7",
+  "bytes": 52206,
+  "sourceIds": [
+    "S44",
+    "S14",
+    "S18"
+  ],
+  "referencePeriod": "CQC care directory with filters, edition 2026-12-01; residents mid-2025",
+  "coverage": "England (CQC's register); Scotland, Wales and Northern Ireland listed as not covered",
+  "provenance": "derived",
+  "licence": "Open Government Licence v3.0",
+  "attribution": "Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0. Source: Office for National Statistics licensed under the Open Government Licence v3.0.",
+  "expectedCadence": "monthly",
+  "retrieval": {
+    "method": "Provided file, committed with checksums; care homes located by the file's own coordinates and assigned point-in-polygon on the BFE boundaries (EPSG:27700, ADR-0020), checked against the authority the register names.",
+    "source": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data (sha256 80fdc6e85c4a…)",
+    "retrievedAt": "2026-12-30T12:19:00Z",
+    "notes": "Register facts, not occupancy. A home registered by two providers counts once; dormant homes are included. 4 homes have no usable location in the file and are in no council's figure."
+  }
+}

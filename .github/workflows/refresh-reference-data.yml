@@ -96,7 +96,7 @@ jobs:
         continue-on-error: true
         working-directory: pipeline
         # Refuses to run while a source's download route is unverified (gate G22, ADR-0029).
-        run: uv run foodscope-pipeline fetch-hazards --snapshot "$SNAPSHOT"
+        run: uv run foodscope-pipeline fetch-hazards --snapshot "$SNAPSHOT" --scenario-snapshot 2026-10-26
 
       - name: Summary
         if: always()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -13,9 +14,9 @@ from shapely import box, to_wkb
 from foodscope_pipeline.hazards import (
     HazardsBuildError,
     HazardsInputs,
+    band_areas,
     build_hazards,
-    flag_areas,
-    read_extents,
+    derive_area_bands,
 )
 
 SCHEMAS = Path(__file__).resolve().parents[2] / "schemas"
@@ -74,12 +75,14 @@ def make_lad(tmp: Path) -> Path:
     return path
 
 
-def test_flag_areas_takes_the_most_severe_band_once() -> None:
-    extents = read_extents(str(make_extents_gpkg(Path(__import__("tempfile").mkdtemp()))))
-    severest, multi = flag_areas(extents["byBand"],
-                                 np.array(AREAS["x"], dtype=float), np.array(AREAS["y"], dtype=float))
-    assert severest == ["High", "High", "Low", None, "High"]
-    assert multi == 1  # a2 sits in High and Low, counted once
+@pytest.mark.parametrize("batch", [1, 100])
+def test_band_areas_takes_the_most_severe_band_once_whatever_the_batch(tmp_path: Path, batch: int) -> None:
+    found = band_areas(str(make_extents_gpkg(tmp_path)), np.array(AREAS["x"], dtype=float),
+                       np.array(AREAS["y"], dtype=float), batch=batch)
+    assert found["severest"] == ["High", "High", "Low", None, "High"]
+    assert found["multiBand"] == 1  # a2 sits in High and Low, counted once
+    assert found["bands"] == ["High", "Low"]
+    assert found["features"] == 2
 
 
 def test_build_writes_exposure_sidecar_and_report(tmp_path: Path) -> None:
@@ -93,7 +96,11 @@ def test_build_writes_exposure_sidecar_and_report(tmp_path: Path) -> None:
     by_code = {r["code"]: r["bands"] for r in doc["councils"]}
     assert by_code["E09000001"] == {"High": {"areas": 2, "population": 300}}
     assert by_code["E08000002"] == {"Low": {"areas": 1, "population": 300}}
-    assert doc["totals"] == {"smallAreas": 5, "flagged": 3, "multiBand": 1, "outsideEngland": 1}
+    # Denominators cover England's areas only, like the exposure (the Welsh area is not in them).
+    assert doc["totals"] == {"smallAreas": 4, "population": 1000, "flagged": 3, "multiBand": 1,
+                             "outsideEngland": 1}
+    beta = next(r for r in doc["councils"] if r["code"] == "E08000002")
+    assert (beta["areas"], beta["population"]) == (2, 700)
     sidecar = json.loads((out_dir / "flood-exposure.provenance.json").read_text())
     assert sidecar["id"] == "hazard.flood_exposure"
     assert sidecar["provenance"] == "derived"
@@ -106,6 +113,25 @@ def test_build_writes_exposure_sidecar_and_report(tmp_path: Path) -> None:
     first = (out_dir / "flood-exposure.json").read_bytes()
     build_hazards(SNAPSHOT, inputs, tmp_path / "out", tmp_path / "reports", SCHEMAS)
     assert (out_dir / "flood-exposure.json").read_bytes() == first
+
+
+def test_build_from_the_committed_derivation_equals_the_build_from_the_file(tmp_path: Path) -> None:
+    gpkg, scenario, lad = make_extents_gpkg(tmp_path), make_scenario(tmp_path), make_lad(tmp_path)
+    from_file = HazardsInputs(raw_folder=make_raw(tmp_path, gpkg), scenario_dir=scenario, lad_indicators=lad)
+    build_hazards(SNAPSHOT, from_file, tmp_path / "a", tmp_path / "reports", SCHEMAS)
+
+    body, found = derive_area_bands(str(gpkg), scenario)
+    folder = tmp_path / "derived"
+    folder.mkdir()
+    (folder / "bands.csv").write_bytes(body)
+    (folder / "index.json").write_text(json.dumps({"files": [
+        {"id": "ea.rofrs.area_bands", "file": "bands.csv", "sourceId": "S43", "found": found,
+         "url": "https://example.invalid/rofrs.zip", "sha256": hashlib.sha256(body).hexdigest(),
+         "sourceSha256": "a" * 64, "retrievedAt": "2026-12-29T12:00:00Z"}]}))
+    derived = HazardsInputs(raw_folder=folder, scenario_dir=scenario, lad_indicators=lad)
+    build_hazards(SNAPSHOT, derived, tmp_path / "b", tmp_path / "reports", SCHEMAS)
+    rel = Path("snapshots") / SNAPSHOT / "hazard" / "flood-exposure.json"
+    assert (tmp_path / "a" / rel).read_bytes() == (tmp_path / "b" / rel).read_bytes()
 
 
 def test_build_rejects_an_unknown_band(tmp_path: Path) -> None:

@@ -39,7 +39,9 @@ type MapCommandInput =
   /** Centre the map on a point (WGS84) at a zoom level, e.g. a store found by search. */
   | { type: "goToPoint"; center: [number, number]; zoom: number }
   /** Fit a council (handled by the layer that draws councils). */
-  | { type: "focusCouncil"; code: string };
+  | { type: "focusCouncil"; code: string }
+  /** Fit a box [west, south, east, north] in WGS84, e.g. a whole county. */
+  | { type: "fitBox"; bbox: [number, number, number, number] };
 
 export type MapCommand = MapCommandInput & { id: number };
 
@@ -381,9 +383,14 @@ export interface AccessMapModel {
   mode: "access" | "profile" | "risk" | "scenario";
   /** Comparison councils (profile mode). */
   compareCouncils: string[];
+  /**
+   * Profile mode: the other districts of the county that a county-level figure covers (care homes,
+   * S44), outlined and lightly tinted so that the area the figure describes can be seen.
+   */
+  countyCouncils?: string[];
   /** NI grocers from the FSA register (S29) when the supplementary layer is on; never in any rate. */
   grocers: { points: GrocerPoint[]; copyright: string } | null;
-  /** Store points for the map: a blob: URL of a compact GeoJSON built from the validated data. */
+  /** Store points for the map: a blob: URL of a compact GeoJSON built from the validated data; "" until it is. */
   storesUrl: string;
   /** SQL where clause for the store layer (store layers and retailers shown). */
   storeWhere: string;

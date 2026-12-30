@@ -2,42 +2,180 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://johnchewitt.github.io/FoodScopeUK/schemas/establishments-care.schema.json",
   "title": "EstablishmentsCare",
-  "description": "Registered care homes and beds per English council from the CQC care directory (S44), located by the directory's own coordinates and assigned point-in-polygon on the BFE council boundaries (ADR-0020, ADR-0029). Register facts, not occupancy. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-establishments`.",
+  "description": "Registered care homes in England from a CQC register file (S44): by council from CQC's coordinates (care directory with filters), or by the local authority the register names, which is the county in two-tier areas (CQC directory) (ADR-0029, amended 30 December 2026). A home registered by two providers counts once. Beds, nursing and dormancy are null when the file does not record them, never zero. Register facts, not occupancy. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-establishments`.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "snapshot", "register", "edition", "totals", "councils", "notCovered"],
+  "required": [
+    "schemaVersion",
+    "snapshot",
+    "register",
+    "edition",
+    "basis",
+    "totals",
+    "authorities",
+    "notCovered"
+  ],
   "properties": {
-    "schemaVersion": { "type": "integer", "const": 1 },
-    "snapshot": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-    "register": { "type": "string" },
-    "edition": { "type": "string" },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "snapshot": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "register": {
+      "type": "string"
+    },
+    "edition": {
+      "type": "string"
+    },
+    "basis": {
+      "type": "string",
+      "enum": ["register_authority", "coordinates"],
+      "description": "How homes are placed: the authority the register names, or point-in-polygon from the file's coordinates."
+    },
     "totals": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["careHomes", "located", "unlocated", "outsideEngland", "beds"],
+      "required": [
+        "registrations",
+        "dualRegistrations",
+        "repeatedRegistrations",
+        "careHomes",
+        "assigned",
+        "unassigned",
+        "outsideEngland",
+        "nursing",
+        "beds",
+        "bedsUnknown",
+        "dormant",
+        "population"
+      ],
       "properties": {
-        "careHomes": { "type": "integer", "minimum": 0 },
-        "located": { "type": "integer", "minimum": 0 },
-        "unlocated": {
+        "registrations": {
           "type": "integer",
           "minimum": 0,
-          "description": "Care homes without usable coordinates: rejects with reasons in the QA report, never dropped silently."
+          "description": "Care-home rows in the register."
         },
-        "outsideEngland": { "type": "integer", "minimum": 0 },
-        "beds": { "type": "integer", "minimum": 0 }
+        "dualRegistrations": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Registrations merged into another because CQC lists the two as a dual registration."
+        },
+        "repeatedRegistrations": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Registrations merged by name: same name and postcode, different provider, not on CQC's list."
+        },
+        "careHomes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Homes after merging dual registrations."
+        },
+        "assigned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unassigned": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Homes the file gives no authority or usable location for: reported, in no council's figure."
+        },
+        "outsideEngland": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nursing": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "beds": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "bedsUnknown": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Homes with a blank or zero bed number."
+        },
+        "dormant": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Homes registered but not in use (included in careHomes)."
+        },
+        "population": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
-    "councils": {
+    "authorities": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "careHomes", "beds"],
+        "required": [
+          "code",
+          "name",
+          "tier",
+          "councils",
+          "population",
+          "careHomes",
+          "registrations",
+          "nursing",
+          "beds",
+          "dormant"
+        ],
         "properties": {
-          "code": { "type": "string", "pattern": "^E\\d{8}$" },
-          "careHomes": { "type": "integer", "minimum": 0 },
-          "beds": { "type": "integer", "minimum": 0 }
+          "code": {
+            "type": "string",
+            "pattern": "^E\\d{8}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["council", "county"]
+          },
+          "councils": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^E\\d{8}$"
+            },
+            "description": "The councils the figure covers: one, or a county's districts."
+          },
+          "population": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "Residents, ONS mid-2025."
+          },
+          "careHomes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "registrations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nursing": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "Homes registered to provide nursing care."
+          },
+          "beds": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "dormant": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "Homes registered but not in use (included in careHomes)."
+          }
         }
       }
     },
@@ -46,8 +184,15 @@
       "additionalProperties": false,
       "required": ["nations", "reason"],
       "properties": {
-        "nations": { "type": "array", "items": { "type": "string" } },
-        "reason": { "type": "string" }
+        "nations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     }
   }

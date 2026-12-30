@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { getModule } from "@/app/modules";
 import { KpiCard } from "@/components/dashboard/KpiCard";
@@ -8,7 +9,7 @@ import { InsightsKpisLazy } from "@/features/insights/lazy";
 import { RiskKpisLazy } from "@/features/risks/lazy";
 import { ScenarioKpisLazy } from "@/features/scenarios/lazy";
 import { SeasonalKpisLazy } from "@/features/seasonal/lazy";
-import { useAppStore } from "@/state/store";
+import { selectReducedMotion, useAppStore } from "@/state/store";
 
 /**
  * Tracks whether a horizontally scrolling row has more content to either side, so the strip can
@@ -47,7 +48,8 @@ function useOverflow(ref: RefObject<HTMLElement | null>) {
  *
  * No card is ever hidden: when the map area is too narrow for all of them (laptops with both
  * panels open, tablets, phones) the row scrolls sideways, with a fade on the side that has more
- * cards and keyboard scrolling when focused.
+ * cards, keyboard scrolling when focused, and a button on that side for a mouse without a
+ * horizontal wheel (the scrollbar is hidden; phones and tablets swipe).
  */
 export function KpiStrip() {
   const module = useAppStore((s) => s.module);
@@ -57,33 +59,66 @@ export function KpiStrip() {
   const ref = useRef<HTMLElement | null>(null);
   const overflow = useOverflow(ref);
   const scrollable = overflow.start || overflow.end;
+  const reducedMotion = useAppStore(selectReducedMotion);
+  const page = (direction: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: reducedMotion ? "auto" : "smooth" });
+    // A button disappears at its end of the row: the focus moves to the row, which the arrow keys scroll.
+    el.focus({ preventScroll: true });
+  };
 
   return (
-    <section
-      ref={ref}
-      className="kpi-strip"
-      aria-label={`${mod.label} key figures${scrollable ? " (scroll sideways for more)" : ""}`}
-      data-overflow-start={overflow.start || undefined}
-      data-overflow-end={overflow.end || undefined}
-      tabIndex={scrollable ? 0 : undefined}
-    >
-      {module === "origins" ? (
-        <OriginsKpis />
-      ) : module === "seasonal" ? (
-        <SeasonalKpisLazy />
-      ) : module === "access" ? (
-        <AccessKpisLazy />
-      ) : module === "profiles" ? (
-        <ProfileKpisLazy />
-      ) : module === "risks" ? (
-        <RiskKpisLazy />
-      ) : module === "scenarios" ? (
-        <ScenarioKpisLazy />
-      ) : module === "insights" ? (
-        <InsightsKpisLazy />
-      ) : (
-        mod.plannedKpis.map((label) => <KpiCard key={label} label={label} state="empty" note={note} />)
+    <>
+      <section
+        ref={ref}
+        id="kpi-strip"
+        className="kpi-strip"
+        aria-label={`${mod.label} key figures${scrollable ? " (scroll sideways for more)" : ""}`}
+        data-overflow-start={overflow.start || undefined}
+        data-overflow-end={overflow.end || undefined}
+        tabIndex={scrollable ? 0 : undefined}
+      >
+        {module === "origins" ? (
+          <OriginsKpis />
+        ) : module === "seasonal" ? (
+          <SeasonalKpisLazy />
+        ) : module === "access" ? (
+          <AccessKpisLazy />
+        ) : module === "profiles" ? (
+          <ProfileKpisLazy />
+        ) : module === "risks" ? (
+          <RiskKpisLazy />
+        ) : module === "scenarios" ? (
+          <ScenarioKpisLazy />
+        ) : module === "insights" ? (
+          <InsightsKpisLazy />
+        ) : (
+          mod.plannedKpis.map((label) => <KpiCard key={label} label={label} state="empty" note={note} />)
+        )}
+      </section>
+      {overflow.start && (
+        <button
+          type="button"
+          className="kpi-page kpi-page--start glass"
+          aria-controls="kpi-strip"
+          aria-label="Previous key figures"
+          onClick={() => page(-1)}
+        >
+          <ChevronLeft size={16} aria-hidden="true" />
+        </button>
       )}
-    </section>
+      {overflow.end && (
+        <button
+          type="button"
+          className="kpi-page kpi-page--end glass"
+          aria-controls="kpi-strip"
+          aria-label="More key figures"
+          onClick={() => page(1)}
+        >
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      )}
+    </>
   );
 }

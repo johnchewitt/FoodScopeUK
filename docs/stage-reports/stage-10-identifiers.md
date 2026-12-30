@@ -76,3 +76,7 @@ CLAUDE.md stage line and commands; backlog B76–B81.
   on measured sizes), B79 (LIDS processing), B80 (CompareDialog rows).
 - The first `SET: identifiers` branch needs an operator edit of `SNAPSHOT`/`SET` in
   `refresh-reference-data.yml` on that branch, as for every set.
+
+## Addendum — review of 30 December 2026
+
+The first fetch (29 Dec 2026) recorded the OS listings, then stopped at a byte order mark in the UPRN file (fixed in PR #30). No counts exist yet and gate G20 is still open. "Addressable properties" is now "Addressable locations": a UPRN also identifies things that are not properties. See `docs/reviews/2026-12-30-review-stages-9-11.md`.

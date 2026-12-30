@@ -145,9 +145,10 @@ describe("App shell", () => {
     expect(within(insights).getByText("Trade snapshot 2026-10-26")).toBeInTheDocument();
     expect(within(insights).getByText("Stores and population snapshot 2026-10-24")).toBeInTheDocument();
     expect(within(insights).getByText("Small areas snapshot 2026-10-25")).toBeInTheDocument();
+    expect(within(insights).getByText("Care homes snapshot 2026-12-30")).toBeInTheDocument();
     expect(
       await screen.findByRole("button", {
-        name: /Data freshness: Data 2026-10-24 to 2026-10-26/,
+        name: /Data freshness:\s*Data 2026-10-24 to 2026-12-30/,
       }),
     ).toBeInTheDocument();
   });
@@ -160,7 +161,7 @@ describe("App shell", () => {
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: /Data freshness: Data index unavailable/ }),
+        screen.getByRole("button", { name: /Data freshness:\s*Data index unavailable/ }),
       ).toBeInTheDocument(),
     );
   });

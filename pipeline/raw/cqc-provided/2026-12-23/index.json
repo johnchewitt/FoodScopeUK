@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "id": "cqc.directory_care_homes",
+      "file": "cqc-directory-care-homes.csv",
+      "sourceId": "S44",
+      "description": "CQC directory, 2026-12-23 edition: the 14,925 care-home rows of 57,276, eight of the fifteen columns, values unchanged",
+      "publisherUrl": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0.",
+      "edition": "2026-12-23",
+      "derived": true,
+      "providedBy": "John Hewitt (project owner), attached to the build session",
+      "originalName": "23_December_2026_CQC_directory.csv",
+      "receivedAt": "2026-12-30T09:50:00Z",
+      "received": {
+        "bytes": 19073124,
+        "sha256": "d7c1aad06676bbaca108e77e0f5ab1d33aa46a43a6373cacbbad942a8aceba9b"
+      },
+      "bytes": 1819369,
+      "sha256": "3f84082e215afcb36b6f9411d4bd6ded09e49348c218df0e552b36fe1c774fe5"
+    },
+    {
+      "id": "cqc.directory_account",
+      "file": "cqc-directory-account.json",
+      "sourceId": "S44",
+      "description": "Row accounting of the whole provided file: header, rows by service type, what was kept",
+      "publisherUrl": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0.",
+      "edition": "2026-12-23",
+      "derived": true,
+      "providedBy": "John Hewitt (project owner), attached to the build session",
+      "originalName": "23_December_2026_CQC_directory.csv",
+      "receivedAt": "2026-12-30T09:50:00Z",
+      "received": {
+        "bytes": 19073124,
+        "sha256": "d7c1aad06676bbaca108e77e0f5ab1d33aa46a43a6373cacbbad942a8aceba9b"
+      },
+      "bytes": 1883,
+      "sha256": "83252083ecec7b5c97c1acf1858c3da509b5112a98e1fe6d4eee5bf8bb9d2625"
+    }
+  ]
+}

@@ -33,6 +33,7 @@ const KPI_LABELS = [
   "Supermarkets per 10,000 residents",
   "Residents > 1 km from a supermarket (straight-line)",
   "Households with no car or van",
+  "Registered care homes (CQC)",
 ];
 
 export function ProfileControlsLazy() {

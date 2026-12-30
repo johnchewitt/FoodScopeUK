@@ -243,7 +243,7 @@ test.describe("Food Origins explorer", () => {
     await expect(cards.first()).toContainText("No council chosen", { timeout: 30_000 });
     for (const text of await cards.allInnerTexts()) {
       expect(text).toContain("No council chosen");
-      expect(text.replace(/10,000|> 1 km/, "")).not.toMatch(/\d/);
+      expect(text.replace(/10,000|(> |Over )1 km/g, "")).not.toMatch(/\d/);
     }
   });
 });

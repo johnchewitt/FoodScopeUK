@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "id": "cqc.care_directory",
+      "file": "care-directory-care-homes.csv",
+      "sourceId": "S44",
+      "description": "CQC care directory with filters, 2026-12-01 edition: the 14,914 care-home rows of 57,199, 14 of the 122 columns, values unchanged",
+      "publisherUrl": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0.",
+      "edition": "2026-12-01",
+      "derived": true,
+      "providedBy": "John Hewitt (project owner), attached to the build session",
+      "originalName": "01_December_2026_HSCA_Active_Locations.ods",
+      "receivedAt": "2026-12-30T12:19:00Z",
+      "received": {
+        "bytes": 24240240,
+        "sha256": "80fdc6e85c4abdbfad4cf42f5e58d8a813faf87ce5bffdfb33f9c95a5381fb28"
+      },
+      "bytes": 1606429,
+      "sha256": "937a06c014fb4f3bcb26b9fba33441be7d4b5187408b4e1d876f1a88f976ad7d"
+    },
+    {
+      "id": "cqc.dual_registrations",
+      "file": "care-directory-dual-registrations.csv",
+      "sourceId": "S44",
+      "description": "CQC's list of locations registered by two providers, with the linked location of each",
+      "publisherUrl": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0.",
+      "edition": "2026-12-01",
+      "derived": true,
+      "providedBy": "John Hewitt (project owner), attached to the build session",
+      "originalName": "01_December_2026_HSCA_Active_Locations.ods",
+      "receivedAt": "2026-12-30T12:19:00Z",
+      "received": {
+        "bytes": 24240240,
+        "sha256": "80fdc6e85c4abdbfad4cf42f5e58d8a813faf87ce5bffdfb33f9c95a5381fb28"
+      },
+      "bytes": 62796,
+      "sha256": "de04bb24a971d9d0fcc190b288363e357a10fe400b994634104fbff285bb46c9"
+    },
+    {
+      "id": "cqc.care_directory_account",
+      "file": "care-directory-account.json",
+      "sourceId": "S44",
+      "description": "Row accounting of the whole provided file: headers, rows, what was kept",
+      "publisherUrl": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0.",
+      "edition": "2026-12-01",
+      "derived": true,
+      "providedBy": "John Hewitt (project owner), attached to the build session",
+      "originalName": "01_December_2026_HSCA_Active_Locations.ods",
+      "receivedAt": "2026-12-30T12:19:00Z",
+      "received": {
+        "bytes": 24240240,
+        "sha256": "80fdc6e85c4abdbfad4cf42f5e58d8a813faf87ce5bffdfb33f9c95a5381fb28"
+      },
+      "bytes": 6812,
+      "sha256": "47573937915b096fefd4cd35d422f60f1bae200e373ea5fe929250f9159f0217"
+    }
+  ]
+}

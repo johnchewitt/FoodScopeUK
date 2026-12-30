@@ -225,6 +225,10 @@ export class MapController {
       for (const layer of this.layers) if (layer.handleCommand?.(command, { reducedMotion })) return;
       return;
     }
+    if (command.type === "fitBox") {
+      this.fit(command.bbox, reducedMotion, state, FIT_OPTIONS.profile);
+      return;
+    }
     if (command.type === "goToPoint") {
       this.goTo({ center: command.center, zoom: command.zoom }, options);
       return;

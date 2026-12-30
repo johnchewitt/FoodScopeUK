@@ -18,6 +18,7 @@ the map wait for size evidence (B82). Deterministic: same inputs, same output by
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import logging
@@ -36,6 +37,7 @@ EA_ATTRIBUTION = "© Environment Agency copyright and/or database right 2026. Al
 # RoFRS bands from most to least severe; the data's own values are recorded and must be a subset.
 BAND_ORDER = ("High", "Medium", "Low", "Very Low")
 BAND_FIELD_CANDIDATES = ("prob_4band", "risk_band", "risk")
+BATCH_FEATURES = 100_000
 
 
 class HazardsBuildError(RuntimeError):
@@ -67,14 +69,20 @@ def read_small_areas(scenario_dir: Path) -> dict:
     }
 
 
-def read_extents(vector_path: str, band_candidates: tuple[str, ...] = BAND_FIELD_CANDIDATES) -> dict:
-    """Extent polygons grouped by band value, as found in the file (EPSG:27700)."""
+def band_areas(vector_path: str, x: np.ndarray, y: np.ndarray,
+               band_candidates: tuple[str, ...] = BAND_FIELD_CANDIDATES, batch: int = BATCH_FEATURES) -> dict:
+    """Each centroid's most severe band (None = in no extent), read from the extents in batches.
+
+    The national RoFRS file is far larger than memory allows for, so polygons are read `batch` at a
+    time and tested against an index of the centroids. Returns the band field and values found, the
+    severest band per centroid, how many centroids fell in several bands and the null geometries.
+    """
     import pyogrio
 
     layers = [str(name) for name, _ in pyogrio.list_layers(vector_path)]
     if len(layers) != 1:
         raise HazardsBuildError(f"{vector_path}: expected one layer, found {layers}")
-    info = pyogrio.read_info(vector_path, layer=layers[0])
+    info = pyogrio.read_info(vector_path, layer=layers[0], force_feature_count=True)
     if "27700" not in str(info["crs"]):
         raise HazardsBuildError(f"{vector_path}: CRS is {info['crs']}, expected EPSG:27700")
     fields = [str(n) for n in info["fields"]]
@@ -82,42 +90,57 @@ def read_extents(vector_path: str, band_candidates: tuple[str, ...] = BAND_FIELD
     band_field = next((lower[c.lower()] for c in band_candidates if c.lower() in lower), None)
     if band_field is None:
         raise HazardsBuildError(f"{vector_path}: no band field among {band_candidates}; fields {fields}")
-    _, _, wkb, (bands,) = pyogrio.raw.read(vector_path, layer=layers[0], columns=[band_field])
-    geoms = shapely.from_wkb(wkb)
-    out: dict[str, list] = {}
-    for g, b in zip(geoms, bands, strict=True):
-        if g is None:
-            continue
-        out.setdefault(str(b), []).append(g)
-    unknown = sorted(set(out) - set(BAND_ORDER))
-    if unknown:
-        raise HazardsBuildError(f"{vector_path}: band values not in {BAND_ORDER}: {unknown} (field {band_field})")
-    return {"bandField": band_field, "byBand": {b: np.array(v, dtype=object) for b, v in out.items()}}
+
+    tree = shapely.STRtree(shapely.points(np.column_stack([x, y])))
+    in_band = {b: np.zeros(len(x), dtype=bool) for b in BAND_ORDER}
+    present: set[str] = set()
+    features, done, null_geometries = int(info["features"]), 0, 0
+    while done < features:
+        _, _, wkb, (bands,) = pyogrio.raw.read(vector_path, layer=layers[0], columns=[band_field],
+                                               skip_features=done, max_features=batch)
+        if len(wkb) == 0:
+            raise HazardsBuildError(f"{vector_path}: read stalled at {done} of {features} features")
+        geoms = shapely.from_wkb(wkb)
+        labels = np.array([str(b) for b in bands], dtype=object)
+        unknown = sorted(set(labels) - set(BAND_ORDER))
+        if unknown:
+            raise HazardsBuildError(
+                f"{vector_path}: band values not in {BAND_ORDER}: {unknown} (field {band_field})")
+        null_geometries += int(shapely.is_missing(geoms).sum())
+        present.update(labels[~shapely.is_missing(geoms)])
+        poly_idx, pt_idx = tree.query(geoms, predicate="intersects")
+        for band in set(labels[poly_idx]):
+            in_band[band][pt_idx[labels[poly_idx] == band]] = True
+        done += len(wkb)
+
+    severest: list[str | None] = [None] * len(x)
+    for band in reversed(BAND_ORDER):  # least severe first, so the most severe is written last
+        for i in np.flatnonzero(in_band[band]):
+            severest[i] = band
+    multi = int((sum(m.astype(np.int64) for m in in_band.values()) > 1).sum())
+    return {"bandField": band_field, "bands": [b for b in BAND_ORDER if b in present], "severest": severest,
+            "multiBand": multi, "features": features, "nullGeometries": null_geometries}
 
 
-def flag_areas(extents_by_band: dict[str, np.ndarray], x: np.ndarray, y: np.ndarray) -> tuple[list[str | None], int]:
-    """Each centroid's most severe band (None = in no extent) and how many fell in several bands."""
-    pts = shapely.points(np.column_stack([x, y]))
-    in_band: dict[str, np.ndarray] = {}
-    for band, geoms in extents_by_band.items():
-        shapely.prepare(geoms)
-        tree = shapely.STRtree(geoms)
-        pt_idx, poly_idx = tree.query(pts)
-        hit = shapely.intersects(geoms[poly_idx], pts[pt_idx])
-        mask = np.zeros(len(pts), dtype=bool)
-        mask[pt_idx[hit]] = True
-        in_band[band] = mask
-    severest: list[str | None] = [None] * len(pts)
-    counts = np.zeros(len(pts), dtype=np.int64)
-    for band in BAND_ORDER:
-        mask = in_band.get(band)
-        if mask is None:
-            continue
-        counts += mask
-        for i in np.flatnonzero(mask):
-            if severest[i] is None:
-                severest[i] = band
-    return severest, int((counts > 1).sum())
+def derive_area_bands(vector_path: str, scenario_dir: Path) -> tuple[bytes, dict]:
+    """The committed derivation for a file too large to commit: `code,band` per flagged small area."""
+    areas = read_small_areas(scenario_dir)
+    found = band_areas(vector_path, areas["x"], areas["y"])
+    flagged = sorted((c, b) for c, b in zip(areas["code"], found["severest"], strict=True) if b is not None)
+    body = "code,band\n" + "".join(f"{c},{b}\n" for c, b in flagged)
+    return body.encode("utf-8"), {k: v for k, v in found.items() if k != "severest"}
+
+
+def _read_area_bands(path: Path, codes: list[str]) -> list[str | None]:
+    with path.open(encoding="utf-8", newline="") as f:
+        reader = csv.reader(f)
+        if next(reader) != ["code", "band"]:
+            raise HazardsBuildError(f"{path.name}: unexpected header")
+        band_of = dict(reader)
+    strangers = set(band_of) - set(codes)
+    if strangers or set(band_of.values()) - set(BAND_ORDER):
+        raise HazardsBuildError(f"{path.name}: areas or bands not recognised: {sorted(strangers)[:5]}")
+    return [band_of.get(c) for c in codes]
 
 
 def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_dir: Path,
@@ -127,23 +150,27 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
     if not index_path.is_file():
         raise HazardsBuildError(f"{index_path}: missing; run fetch-hazards (GitHub Actions, gate G22) first")
     index = json.loads(index_path.read_text(encoding="utf-8"))
-    entry = next((e for e in index["files"] if e["id"] == "ea.rofrs.data"), None)
+    entries = {e["id"]: e for e in index["files"]}
+    areas = read_small_areas(inputs.scenario_dir)
     if inputs.extent_file is not None:
-        vector_path = str(inputs.extent_file)
-        if entry is None:
-            entry = next((e for e in index["files"] if e["id"] == "ea.rofrs.too_large"), None)
-    elif entry is not None:
-        vector_path = str(inputs.raw_folder / entry["file"])
+        entry = entries.get("ea.rofrs.data") or entries.get("ea.rofrs.too_large")
+        found = band_areas(str(inputs.extent_file), areas["x"], areas["y"])
+    elif "ea.rofrs.data" in entries:
+        entry = entries["ea.rofrs.data"]
+        found = band_areas(str(inputs.raw_folder / entry["file"]), areas["x"], areas["y"])
+    elif "ea.rofrs.area_bands" in entries:
+        entry = entries["ea.rofrs.area_bands"]
+        path = inputs.raw_folder / entry["file"]
+        if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
+            raise HazardsBuildError(f"{path.name}: does not match index.json")
+        found = {**entry["found"], "severest": _read_area_bands(path, areas["code"])}
     else:
         raise HazardsBuildError(
-            f"{inputs.raw_folder}: no committed ea.rofrs.data and no --extent-file; a file over the "
-            "commit limit is processed in the online step (ADR-0029)")
+            f"{inputs.raw_folder}: no ea.rofrs.data, no ea.rofrs.area_bands and no --extent-file; "
+            "run fetch-hazards first (ADR-0029)")
     if entry is None:
         raise HazardsBuildError(f"{index_path}: no ea.rofrs entry; run fetch-hazards first")
-
-    extents = read_extents(vector_path)
-    areas = read_small_areas(inputs.scenario_dir)
-    severest, multi_band = flag_areas(extents["byBand"], areas["x"], areas["y"])
+    severest, multi_band = found["severest"], found["multiBand"]
 
     lad = json.loads(inputs.lad_indicators.read_text(encoding="utf-8"))
     by_code = {c["code"]: c for c in lad["councils"]}
@@ -152,7 +179,12 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
         raise HazardsBuildError(f"small areas name councils absent from lad-indicators: {sorted(stray)[:5]}")
 
     english = [c["code"] for c in lad["councils"] if c["nation"] == "England"]
-    rows: dict[str, dict] = {code: {"code": code, "bands": {}} for code in english}
+    rows: dict[str, dict] = {code: {"code": code, "areas": 0, "population": 0, "bands": {}} for code in english}
+    # Every small area of the council, so that exposure can be read as a share of its residents.
+    for council, residents in zip(areas["council"], areas["population"], strict=True):
+        if council in rows:
+            rows[council]["areas"] += 1
+            rows[council]["population"] += int(residents)
     flagged = 0
     outside_england = 0
     for i, band in enumerate(severest):
@@ -169,16 +201,17 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
         slot["population"] += int(areas["population"][i])
         flagged += 1
 
-    bands_present = sorted(extents["byBand"], key=BAND_ORDER.index)
+    bands_present = found["bands"]
     doc = {
         "schemaVersion": 1,
         "snapshot": snapshot,
         "product": "Risk of Flooding from Rivers and Sea (RoFRS)",
-        "bandField": extents["bandField"],
+        "bandField": found["bandField"],
         "bands": bands_present,
         "method": ("A small area counts in a band when its Census population-weighted centroid falls in an "
                    "extent of that band; an area in several bands counts once, under the most severe."),
-        "totals": {"smallAreas": len(areas["code"]), "flagged": flagged, "multiBand": multi_band,
+        "totals": {"smallAreas": sum(r["areas"] for r in rows.values()),
+                   "population": sum(r["population"] for r in rows.values()), "flagged": flagged, "multiBand": multi_band,
                    "outsideEngland": outside_england},
         "councils": [rows[code] for code in sorted(rows)],
         "notCovered": {
@@ -214,7 +247,7 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
         "retrieval": {
             "method": ("Read offline from the EA extent file the online step cached (fetch-hazards, gate "
                        "G22) and the published small-area centroids (scenario family)."),
-            "source": f"{entry.get('url', 'processed in the online step')} (sha256 {entry['sha256'][:12]}…)",
+            "source": f"{entry.get('url', 'processed in the online step')} (sha256 {entry.get('sourceSha256', entry['sha256'])[:12]}…)",
             "retrievedAt": entry["retrievedAt"],
             "notes": ("Centroid-in-extent: the population-weighted centroid stands for the area, as the "
                       "Scenario Lab's straight-line distances do. Not a property-level or depth assessment."),
@@ -231,6 +264,7 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
     qa = {
         "snapshot": snapshot,
         "totals": doc["totals"],
+        "nullGeometries": found["nullGeometries"],
         "bands": {b: {"councils": sum(1 for r in doc["councils"] if b in r["bands"]),
                       "areas": sum(r["bands"].get(b, {}).get("areas", 0) for r in doc["councils"]),
                       "population": sum(r["bands"].get(b, {}).get("population", 0) for r in doc["councils"])}
@@ -239,9 +273,9 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
     }
     report = reports_dir / f"hazards-qa-{snapshot}.json"
     report.write_text(json.dumps(qa, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    logger.info("hazards build %s: %d flagged of %d small areas", snapshot, flagged, len(areas["code"]))
+    logger.info("hazards build %s: %d flagged of %d small areas", snapshot, flagged, doc["totals"]["smallAreas"])
     return [out_dir / filename, prov, report]
 
 
-__all__ = ["BAND_ORDER", "HazardsBuildError", "HazardsInputs", "build_hazards", "flag_areas",
-           "read_extents", "read_small_areas"]
+__all__ = ["BAND_ORDER", "HazardsBuildError", "HazardsInputs", "band_areas", "build_hazards",
+           "derive_area_bands", "read_small_areas"]

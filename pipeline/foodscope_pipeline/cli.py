@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import re
 import sys
 
 from datetime import UTC, datetime
@@ -114,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
 
     fh = sub.add_parser("fetch-hazards", help="ONLINE: only on GitHub Actions — download the verified EA flood extent sources (config/hazard_sources.json; refuses to run while a route is unverified, gate G22) into pipeline/raw/ea/<snapshot>/ (ADR-0029)")
     fh.add_argument("--snapshot", default=None, help="snapshot id YYYY-MM-DD (default: today, UTC)")
+    fh.add_argument("--scenario-snapshot", required=True, help="scenario family snapshot holding closure-gb.json: a file too large to commit is reduced to each small area's band before it is deleted")
 
     bh = sub.add_parser("build-hazards", help="OFFLINE: EA flood extents + published small-area centroids → <out>/snapshots/<snapshot>/hazard/ + reports/hazards-qa-<snapshot>.json")
     bh.add_argument("--snapshot", required=True, help="raw ea snapshot YYYY-MM-DD")
@@ -122,10 +124,14 @@ def main(argv: list[str] | None = None) -> int:
     bh.add_argument("--extent-file", default=None, help="path of an extents file too large to commit (online-step processing, ADR-0029)")
     bh.add_argument("--out", default=None, help="output root (default: public/data)")
 
-    be = sub.add_parser("build-establishments", help="OFFLINE: CQC care directory (provided file) → care homes and beds per council: <out>/snapshots/<snapshot>/establishments/ + reports/establishments-qa-<snapshot>.json")
+    xc = sub.add_parser("extract-cqc", help="OFFLINE: a CQC file downloaded by hand (care directory with filters .ods, or CQC directory .csv) → its care-home rows, row accounting and checksums in pipeline/raw/cqc-provided/<edition>/ (names of managers, phone numbers and other services are not copied)")
+    xc.add_argument("--file", required=True, help="path of the CQC file, as downloaded (.ods or .csv)")
+    xc.add_argument("--received-at", required=True, help="when the file was received, YYYY-MM-DDTHH:MM:SSZ")
+
+    be = sub.add_parser("build-establishments", help="OFFLINE: CQC register (provided file) → care homes per council or county: <out>/snapshots/<snapshot>/establishments/ + reports/establishments-qa-<snapshot>.json")
     be.add_argument("--snapshot", required=True, help="output snapshot YYYY-MM-DD")
-    be.add_argument("--edition", required=True, help="pipeline/raw/cqc-provided/<edition>/ holding the care directory CSV")
-    be.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json")
+    be.add_argument("--edition", required=True, help="pipeline/raw/cqc-provided/<edition>/ holding the CQC file")
+    be.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json (and raw ONS snapshot holding the mid-year estimates)")
     be.add_argument("--out", default=None, help="output root (default: public/data)")
 
     args = parser.parse_args(argv)
@@ -265,14 +271,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "fetch-hazards":
+        from foodscope_pipeline.hazards import HazardsBuildError, derive_area_bands
         from foodscope_pipeline.sources.ea_flood import fetch_hazards
         from foodscope_pipeline.sources.ons_files import OnsFetchError
 
         snapshot = args.snapshot or _today()
         _annotate_warnings("foodscope_pipeline.sources.ea_flood")
         try:
-            folder = fetch_hazards(snapshot, RAW, CONFIG / "hazard_sources.json")
-        except (OnsFetchError, OSError) as exc:
+            scenario = DATA_DIR / "snapshots" / args.scenario_snapshot / "scenario"
+            folder = fetch_hazards(snapshot, RAW, CONFIG / "hazard_sources.json",
+                                   derive=lambda path: derive_area_bands(path, scenario))
+        except (OnsFetchError, HazardsBuildError, OSError) as exc:
             logging.error("fetch-hazards failed: %s", exc)
             _annotate_error("fetch-hazards failed", exc)
             return 1
@@ -299,6 +308,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {len(written)} files for hazard snapshot {args.snapshot}")
         return 0
 
+    if args.command == "extract-cqc":
+        from foodscope_pipeline.sources.cqc_directory import extract_directory, extract_filters
+
+        source = Path(args.file)
+        try:
+            extract = extract_filters if source.suffix.lower() == ".ods" else extract_directory
+            folder = extract(source, RAW, args.received_at, re.sub(r"^[0-9a-f]{8}-", "", source.name))
+        except (OSError, RuntimeError, ValueError) as exc:
+            logging.error("extract-cqc failed: %s", exc)
+            return 1
+        print(f"wrote {folder}")
+        return 0
+
     if args.command == "build-establishments":
         from foodscope_pipeline.establishments import EstablishmentsInputs, build_establishments
 
@@ -310,6 +332,7 @@ def main(argv: list[str] | None = None) -> int:
                     provided_dir=RAW / "cqc-provided" / args.edition,
                     bfe_dir=RAW / "ons-lad-boundaries" / "may-2025-uk-bfe-v2",
                     lad_indicators=DATA_DIR / "snapshots" / args.local_snapshot / "local" / "lad-indicators.json",
+                    mye_workbook=RAW / "ons" / args.local_snapshot / "mye25tablesuk.xlsx",
                 ),
                 out, REPORTS, SCHEMAS)
         except Exception as exc:  # noqa: BLE001 (report any input problem and fail the step)

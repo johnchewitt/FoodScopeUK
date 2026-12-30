@@ -57,3 +57,29 @@ concentrated (the care registers, CQC first). Three constraints:
 - Every new figure is `derived`, with sources S43/S44 (+S15/S18 for the small areas), the
   centroid-in-extent or register-fact caveat in its method, and "estimated exposure" wording —
   never "shortage", never a forecast (P-rules as in the Scenario Lab).
+
+## Amendment — 30 December 2026 (review of Stages 9–11)
+
+**Context.** John provided the CQC **directory**. It is not the "care directory with filters" this record assumed: it has no coordinates, no beds and no care-home flag, and it names the authority responsible for social care, which in two-tier areas is the county. The build as merged would have refused it. The review also found that a flood file too large to commit was deleted without its derivation, so the national RoFRS file could never have produced a figure.
+
+**Decision.**
+- **The document states its basis.** `register_authority` (CQC directory) or `coordinates` (care directory with filters, preferred when both are present). Figures belong to an *authority* with the list of councils it covers.
+- **A county's figure is shown in its districts' profiles, named as the county's.** The alternative was to show nothing for 164 of England's 296 councils, Great Yarmouth included. Sharing the county's homes out among districts was rejected: it would invent data. The map outlines the rest of the county so that the area is visible.
+- **Postcodes are not used to find the district.** That needs an official postcode lookup, which the project does not hold, and the care directory with filters makes it unnecessary (B86).
+- **Dual registrations count once** (same name and postcode, different provider), and both totals are published.
+- **Missing is not zero.** Beds and nursing are `null` when the file does not record them; a blank bed count is counted as unknown. The first version added blanks as zero.
+- **Only what the figures need is committed:** care-home rows and eight columns, with the original's checksum.
+- **Flood figure:** High, Medium and Low. Very Low (under 0.1 % a year) is the Agency's lowest band, and counting it would call people exposed whom the source puts there. Each council carries its total areas and residents, so exposure can be read as a share.
+- **Large extents are read in batches and reduced in the online step** to `code,band` per small area, committed with the source's checksum.
+
+**Consequences.** A CQC directory edition can be added with two commands. When the care directory with filters arrives, its columns must be verified before use, and district figures and beds appear without an app change.
+
+## Second amendment — 30 December 2026 (care directory with filters received)
+
+John provided CQC's care directory with filters the same day. Decisions:
+- **It is the published source.** Every English council has its own homes and beds. The CQC directory stays as the fallback, because CQC says its monthly file can be late; the county wording and outline above apply only then.
+- **CQC's list decides dual registrations**, and its primary record supplies the beds. The name-and-postcode rule stays for registrations the list does not cover, and is counted separately.
+- **Dormant homes are counted and named**, so that the figure matches CQC's own filter. Scenario E should leave them out: CQC defines them as registered but not in use.
+- **CQC's authority name checks the coordinates.** A build with more than 0.1 % of homes outside it stops.
+- **The file is read row by row** (`ods.iter_sheets`): its content is 446 MB of XML. No dependency was added.
+- **UPRNs are kept but not used.** They would link homes to S39 in Stage 12.

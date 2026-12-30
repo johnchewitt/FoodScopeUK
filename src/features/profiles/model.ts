@@ -284,17 +284,42 @@ export function underserved(deep: DeepProfile, thresholdKm: number) {
 
 export const PROFILE_UK_FRAME_KEY = "profile:uk";
 
-/** The profile's council map: the Food Access map in profile mode, framed on the selected council. */
+/** Council outlines alone, before the store file has loaded (no stores layer: `storesUrl` is empty). */
+export function councilOutlineMap(councilsUrl: string, councilsCopyright: string): AccessMapModel {
+  return {
+    mode: "profile",
+    compareCouncils: [],
+    countyCouncils: [],
+    grocers: null,
+    storesUrl: "",
+    storeWhere: "1=1",
+    storesCopyright: "",
+    frame: null,
+    councilsUrl,
+    councilsCopyright,
+    choropleth: null,
+    selectedStore: null,
+    selectedCouncil: null,
+    proximity: null,
+  };
+}
+
+/**
+ * The profile's council map: the Food Access map in profile mode, framed on the selected council.
+ * `county` lists the districts a county figure covers, outlined behind the selected one.
+ */
 export function profileCouncilMap(
   base: AccessMapModel,
   lad: string | null,
   bbox: [number, number, number, number] | null,
   compare: readonly string[],
+  county: readonly string[] = [],
 ): AccessMapModel {
   return {
     ...base,
     mode: "profile",
     compareCouncils: [...compare],
+    countyCouncils: county.filter((c) => c !== lad && !compare.includes(c)),
     choropleth: null,
     proximity: null,
     selectedCouncil: lad,

@@ -121,7 +121,7 @@ export function useAuthorityAssessment(enabled: boolean): AssessmentData {
     link,
   ]);
 
-  const error = p.error ?? n.error ?? ppfi.error ?? closure.error ?? null;
+  const error = p.error ?? p.stores.error ?? n.error ?? ppfi.error ?? closure.error ?? null;
   return {
     kind: "authority",
     status: error ? "error" : !lad ? "empty" : report ? "ready" : "loading",

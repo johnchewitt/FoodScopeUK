@@ -3,13 +3,17 @@ import { useMemo, type ReactNode } from "react";
 import { formatCount, formatShare } from "@/analysis/format";
 import { councilNetwork, density, retailerSlices, type CouncilNetwork } from "@/analysis/profile";
 import { Metric } from "@/components/dashboard/Metric";
+import { ErrorState } from "@/components/states/ErrorState";
 import { SkeletonLines } from "@/components/states/Skeleton";
 import { rateIndicator } from "@/features/access/indicators";
+import { describeDataError } from "@/services/data/errors";
 import { useAppStore } from "@/state/store";
 import type { Indicator } from "@/types/indicator";
 import { sliceColour } from "./charts";
 import {
   beyondIndicator,
+  careBedRateIndicator,
+  careRateIndicator,
   concentrationIndicator,
   decileShareIndicator,
   densityIndicator,
@@ -22,7 +26,8 @@ import {
   urbanRuralIndicator,
 } from "./indicators";
 import type { CouncilRow, DeepProfile } from "./model";
-import { useDeepProfile, useProfile } from "./useProfile";
+import { careAuthority, careHomeRate, placeFigures, type PlaceKey } from "./places";
+import { useDeepProfile, useProfile, type ProfileData } from "./useProfile";
 
 interface Column {
   c: CouncilRow;
@@ -31,7 +36,7 @@ interface Column {
   deepStatus: ReturnType<typeof useDeepProfile>["status"];
 }
 
-type Comparability = "uk" | "within-nation" | "nation-specific" | "census";
+type Comparability = "uk" | "england" | "gb" | "within-nation" | "nation-specific" | "census";
 
 /** One comparison row: a value per council, and how far the councils can be compared (P11). */
 function CompareRow({
@@ -45,6 +50,8 @@ function CompareRow({
 }) {
   const note: Record<Comparability, string | null> = {
     uk: null,
+    england: "England only.",
+    gb: "Great Britain only.",
     census:
       "Census 2021 (England, Wales, Northern Ireland); Scotland's census was in 2022 and is not included.",
     "within-nation": "Ranked within each nation: shown side by side, never compared across nations.",
@@ -73,6 +80,41 @@ function deepOnly(col: Column, make: (d: DeepProfile) => Indicator<number>): Ind
   if (col.deep) return make(col.deep);
   if (col.deepStatus === "loading") return <span className="table-sub">Loading…</span>;
   return <span className="unavailable-cell">Data unavailable</span>;
+}
+
+/** A place figure in the comparison, or why there is none. */
+function placeCell(p: ProfileData, c: CouncilRow, key: PlaceKey): Indicator<number> | ReactNode {
+  const f = placeFigures(c, p).find((x) => x.key === key)!;
+  if (f.state === "ready") return f.indicator;
+  if (f.state === "loading") return <span className="table-sub">Loading…</span>;
+  return (
+    <span className="unavailable-cell" title={f.state === "unavailable" ? f.reason : undefined}>
+      {f.state === "error" ? "Could not load" : "Data unavailable"}
+    </span>
+  );
+}
+
+/** Care homes as a rate, so that a county and a city can be read side by side; names the county. */
+function CareCell({ p, c, beds = false }: { p: ProfileData; c: CouncilRow; beds?: boolean }) {
+  const doc = p.care.doc;
+  const a = careAuthority(doc, c.code);
+  if (!doc || !a) return placeCell(p, c, "care") as ReactNode;
+  return (
+    <>
+      <Metric
+        compact
+        indicator={
+          beds
+            ? careBedRateIndicator(c, doc, a, careHomeRate(a.beds, a.population))
+            : careRateIndicator(c, doc, a, careHomeRate(a.careHomes, a.population))
+        }
+      />
+      <span className="table-sub">
+        {beds ? `${formatCount(a.beds ?? 0)} registered beds` : `${formatCount(a.careHomes)} homes`}
+        {a.tier === "county" ? `, whole of ${a.name} county` : ""}
+      </span>
+    </>
+  );
 }
 
 function RetailerMix({ network }: { network: CouncilNetwork | null }) {
@@ -153,9 +195,17 @@ function useColumns(): Column[] | null {
 function CompareBody() {
   const p = useProfile();
   const cols = useColumns();
+  if (p.error ?? p.stores.error)
+    return (
+      <ErrorState
+        title="The comparison could not be loaded"
+        body={describeDataError(p.error ?? p.stores.error)}
+      />
+    );
   if (!cols || !p.access.doc) return <SkeletonLines label="Loading the comparison" />;
   if (cols.length < 2)
     return <p>Choose a council and add at least one more in the controls panel (Compare councils).</p>;
+  const hasPlaces = p.care.listed || p.identifiers.listed || p.flood.listed;
   const nations = [...new Set(cols.map((x) => x.c.nation))];
   const provision = (col: Column, measure: "supermarkets" | "all"): Indicator<number> => {
     const layers =
@@ -236,6 +286,52 @@ function CompareBody() {
               comparability="nation-specific"
               cells={cols.map((x) => urbanRuralIndicator(x.c))}
             />
+            {hasPlaces && (
+              <tr className="compare-table__group">
+                <th scope="rowgroup" colSpan={cols.length + 1}>
+                  Places, streets and care
+                </th>
+              </tr>
+            )}
+            {p.care.listed && (
+              <CompareRow
+                label="Care homes per 10,000 residents"
+                comparability="england"
+                cells={cols.map((x) => (
+                  <CareCell p={p} c={x.c} />
+                ))}
+              />
+            )}
+            {p.care.doc?.totals.beds != null && (
+              <CompareRow
+                label="Care home beds per 10,000 residents"
+                comparability="england"
+                cells={cols.map((x) => (
+                  <CareCell p={p} c={x.c} beds />
+                ))}
+              />
+            )}
+            {p.identifiers.listed && (
+              <>
+                <CompareRow
+                  label="Addressable locations (UPRN)"
+                  comparability="gb"
+                  cells={cols.map((x) => placeCell(p, x.c, "uprns"))}
+                />
+                <CompareRow
+                  label="Streets (USRN)"
+                  comparability="gb"
+                  cells={cols.map((x) => placeCell(p, x.c, "usrns"))}
+                />
+              </>
+            )}
+            {p.flood.listed && (
+              <CompareRow
+                label="Residents exposed to flooding (RoFRS)"
+                comparability="england"
+                cells={cols.map((x) => placeCell(p, x.c, "flood"))}
+              />
+            )}
             <tr className="compare-table__group">
               <th scope="rowgroup" colSpan={cols.length + 1}>
                 Supermarket provision (GEOLYTIX, June 2026)
