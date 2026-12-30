@@ -10,6 +10,9 @@ checks them against the committed OS listings, and compares its own counts with 
   streets with any vertex inside (the most). The pipeline's count must lie between them.
 - **Whole files:** row totals, and whether any identifier appears twice.
 
+- **Attribution:** the licence and read-me files inside each download, copied to `source-licences.json`,
+  because OS states the required wording there.
+
 Writes `independent-recount.json` beside the counts; exits 1 if any check fails.
 Nothing is imported from `foodscope_pipeline`.
 """
@@ -119,6 +122,15 @@ def read_uprn(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return np.frombuffer(ids, dtype=np.int64), np.frombuffer(xs), np.frombuffer(ys)
 
 
+def notices(path: Path) -> dict:
+    """What the zip holds, and the text of its small non-data files (licence, read-me)."""
+    with zipfile.ZipFile(path) as z:
+        files = [i for i in z.infolist() if not i.is_dir()]
+        text = {i.filename: z.read(i).decode("utf-8-sig", errors="replace") for i in files
+                if i.file_size < 50_000 and i.filename.lower().endswith((".txt", ".md", ".html", ".csv"))}
+        return {"zip": path.name, "members": {i.filename: i.file_size for i in files}, "text": text}
+
+
 def committed(path: Path) -> dict[str, int]:
     return {r["council"]: int(r["count"]) for r in csv.DictReader(io.StringIO(path.read_text()))}
 
@@ -142,6 +154,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as t:
         path, uprn_source = source(args.folder, "os-open-uprn-downloads.json", "CSV", args.uprn_zip, Path(t))
+        licences = {"S39": notices(path)}
         ids, x, y = read_uprn(path)
         uprn_file = {**uprn_source, "rows": len(ids), "distinct": int(len(np.unique(ids)))}
         if len(ids) != uprn_schema["rows"]:
@@ -154,6 +167,7 @@ def main() -> int:
         del ids, x, y
 
         path, usrn_source = source(args.folder, "os-open-usrn-downloads.json", "GeoPackage", args.usrn_zip, Path(t))
+        licences["S40"] = notices(path)
         with zipfile.ZipFile(path) as z:
             gpkg = z.extract(next(n for n in z.namelist() if n.lower().endswith(".gpkg")), t)
         layers = [str(n) for n, _ in pyogrio.list_layers(gpkg)]
@@ -181,6 +195,7 @@ def main() -> int:
     doc = {"gate": "G20", "method": "pipeline/scripts/recount_identifiers.py (no pipeline code)",
            "uprnFile": uprn_file, "usrnFile": usrn_file, "councils": rows, "problems": problems}
     (args.folder / "independent-recount.json").write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
+    (args.folder / "source-licences.json").write_text(json.dumps(licences, indent=2, sort_keys=True) + "\n")
     print(json.dumps(doc, indent=2))
     for p in problems:
         print(f"::error::{p}")
