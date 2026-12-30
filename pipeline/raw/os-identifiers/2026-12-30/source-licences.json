@@ -1,0 +1,25 @@
+{
+  "S39": {
+    "members": {
+      "licence.txt": 192,
+      "osopenuprn_202612.csv": 2278034140,
+      "versions.txt": 88
+    },
+    "text": {
+      "licence.txt": "\r\nORDNANCE SURVEY DATA LICENCE\r\n\r\nYour use of OS OpenData is subject to the terms at http://os.uk/opendata/licence.\r\n\r\nContains Ordnance Survey data \u00a9 Crown copyright and database right 2026.",
+      "versions.txt": "Product Name: osopenuprn\r\nFile Name: osopenuprn_202612\r\nData Extraction Date: 06-11-2026"
+    },
+    "zip": "osopenuprn_202612_csv.zip"
+  },
+  "S40": {
+    "members": {
+      "licence.txt": 442,
+      "osopenusrn_202612.gpkg": 1010790400,
+      "osopenusrn_202612_versions.json": 218
+    },
+    "text": {
+      "licence.txt": "\r\nORDNANCE SURVEY DATA LICENCE\r\n\r\nYour use of OS OpenData is subject to the terms at http://os.uk/opendata/licence.\r\n\r\nThe copyright acknowledgements to use for the attribution statement are:\r\n\r\nContains OS data \u00a9 Crown Copyright and database rights 2026.\r\n\r\nWhere you use data relating to Scotland you must also include the following acknowledgement:\r\n\r\nThis product contains data created and maintained by Scottish Local Government.\r\n\r\n"
+    },
+    "zip": "osopenusrn_202612_gpkg.zip"
+  }
+}
