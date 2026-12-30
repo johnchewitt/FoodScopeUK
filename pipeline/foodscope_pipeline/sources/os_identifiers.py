@@ -147,7 +147,7 @@ def read_uprn_chunks(zip_path: Path) -> Iterator[tuple[dict, np.ndarray, np.ndar
         if len(names) != 1:
             raise OnsFetchError(f"OS Open UPRN: expected one .csv in the zip, found {names}")
         with z.open(names[0]) as member:
-            reader = csv.reader(io.TextIOWrapper(member, encoding="utf-8", newline=""))
+            reader = csv.reader(io.TextIOWrapper(member, encoding="utf-8-sig", newline=""))
             header = next(reader)
             used = {
                 "uprn": _first(header, UPRN_FIELD_CANDIDATES),

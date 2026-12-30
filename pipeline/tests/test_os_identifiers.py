@@ -58,7 +58,8 @@ def test_council_counter_counts_and_accounts() -> None:
 
 
 def make_uprn_zip(tmp: Path) -> Path:
-    body = "UPRN,X_COORDINATE,Y_COORDINATE,LATITUDE,LONGITUDE\n" + "".join(
+    # The real file starts with a UTF-8 BOM (found by the first Actions run, 29 Dec 2026).
+    body = "\ufeffUPRN,X_COORDINATE,Y_COORDINATE,LATITUDE,LONGITUDE\n" + "".join(
         f"{u},{x},{y},0,0\n" for u, x, y, _ in POINTS)
     zpath = tmp / "osopenuprn_csv.zip"
     with zipfile.ZipFile(zpath, "w") as z:
