@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import zipfile
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from pathlib import Path
 
 Cell = float | str | None
@@ -102,6 +103,36 @@ def _tables(root: ET.Element) -> list[ET.Element]:
 
 def sheet_names(path: Path) -> list[str]:
     return [t.get(T_NAME, "") for t in _tables(_content(path))]
+
+
+def iter_sheets(path: Path, names: set[str]) -> Iterator[tuple[str, list[Cell]]]:
+    """(sheet, row) for the named sheets, one row at a time and without empty rows.
+
+    For files whose `content.xml` is too large to hold as a tree (CQC's care directory with filters:
+    446 MB). Row positions are not kept: a gap of empty rows is skipped.
+    """
+    found: set[str] = set()
+    try:
+        with zipfile.ZipFile(path) as z, z.open("content.xml") as f:
+            current: str | None = None
+            for event, el in ET.iterparse(f, events=("start", "end")):
+                if event == "start":
+                    if el.tag == T_TABLE:
+                        current = el.get(T_NAME, "")
+                        found.add(current)
+                    continue
+                if el.tag == T_ROW:
+                    if current in names and (cells := _parse_row(el)):
+                        for _ in range(int(el.get(T_ROWS_REP, "1"))):
+                            yield current, list(cells)
+                    el.clear()
+                elif el.tag == T_TABLE:
+                    current = None
+                    el.clear()
+    except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
+        raise OdsError(f"{path.name}: not a readable .ods file ({exc})") from exc
+    if missing := names - found:
+        raise OdsError(f"{path.name}: no sheets named {sorted(missing)} (sheets: {sorted(found)})")
 
 
 def read_sheet(path: Path, name: str) -> list[list[Cell]]:

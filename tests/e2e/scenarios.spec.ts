@@ -144,7 +144,7 @@ test.describe("Scenario Lab", () => {
     await controls(page)
       .getByRole("button", { name: /Preset: Manchester/ })
       .click({ timeout: 45_000 });
-    await expect(kpis(page).getByText("26,730")).toBeVisible({ timeout: 30_000 });
+    await expect(kpis(page).getByText("26,730", { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => viewData(page, "scenarioAreas"), { timeout: 20_000 }).toBe("17");
     await expect.poll(() => viewData(page, "accessCouncils")).toBe("outlines");
     const layers = await visibleLayers(page);
@@ -177,7 +177,7 @@ test.describe("Scenario Lab", () => {
     const errors = trackConsoleErrors(page);
     await page.goto("./?m=scenarios&sk=port&pt=GBDVR");
     await mapReady(page);
-    await expect(kpis(page).getByText("521.4 kt")).toBeVisible({ timeout: 30_000 });
+    await expect(kpis(page).getByText("521.4 kt", { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => viewData(page, "riskSelectedPort"), { timeout: 20_000 }).toBe("GBDVR");
     // Review: DfT's zero is agricultural dry bulk only; the chart covers the one disrupted month.
     await expect(kpis(page).getByRole("article", { name: "Agricultural dry bulk affected" })).toContainText(
@@ -198,7 +198,7 @@ test.describe("Scenario Lab", () => {
     await controls(page)
       .getByRole("button", { name: /Preset: UK wheat/ })
       .click();
-    await expect(kpis(page).getByText("1.8 Mt")).toBeVisible({ timeout: 30_000 });
+    await expect(kpis(page).getByText("1.8 Mt", { exact: true })).toBeVisible({ timeout: 30_000 });
     expect(await visibleLayers(page)).not.toContain("risk-ports");
     await insights(page).getByRole("checkbox").first().check();
     const table = insights(page).getByRole("table", { name: "Saved scenarios compared" });

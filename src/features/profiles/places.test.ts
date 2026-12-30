@@ -13,10 +13,15 @@ import {
   placeFigures,
   type PlaceData,
 } from "./places";
-import { careBedsIndicator, careRateIndicator } from "./indicators";
+import { careBedRateIndicator, careBedsIndicator, careRateIndicator } from "./indicators";
 
+/** Published: CQC's care directory with filters, 1 December 2026, by council. */
 const care = JSON.parse(
   readRepoFile("public/data/snapshots/2026-12-30/establishments/care-homes.json"),
+) as EstablishmentsCare;
+/** The fallback: CQC's weekly directory, 23 December 2026, by council or county, without beds. */
+const byCounty = JSON.parse(
+  readRepoFile("tests/fixtures/care-homes-cqc-directory-2026-12-23.json"),
 ) as EstablishmentsCare;
 const lad = JSON.parse(
   readRepoFile("public/data/snapshots/2026-10-24/local/lad-indicators.json"),
@@ -34,43 +39,66 @@ const figure = (code: string, key: string, d = data()) =>
   placeFigures(council(code), d).find((f) => f.key === key)!;
 
 describe("care homes per authority (S44)", () => {
-  it("gives every English council a figure, its own or its county's", () => {
+  it.each([
+    ["published", care],
+    ["weekly directory", byCounty],
+  ])("gives every English council a figure (%s)", (_, doc) => {
     for (const c of councils) {
-      const a = careAuthority(care, c.code);
+      const a = careAuthority(doc, c.code);
       if (c.nation === "England") expect(a?.councils, c.name).toContain(c.code);
       else expect(a, c.name).toBeNull();
     }
   });
 
+  it("the published figures are each council's own, with beds", () => {
+    expect(care.basis).toBe("coordinates");
+    expect(care.authorities).toHaveLength(296);
+    expect(care.authorities.every((a) => a.tier === "council" && a.beds !== null)).toBe(true);
+    const gy = careAuthority(care, "E07000145")!;
+    // Great Yarmouth, recounted from CQC's file by separate code: 34 homes, 1,009 beds.
+    expect([gy.careHomes, gy.beds, gy.registrations]).toEqual([34, 1009, 36]);
+    expect(careHomeRate(gy.beds, gy.population)).toBeCloseTo(99.94, 2);
+    expect(careHomeRateEngland(care)).toBeCloseTo(2.4513, 4);
+  });
+
   it("computes the rate over the population the figure covers", () => {
-    const norfolk = careAuthority(care, "E07000145")!;
+    const norfolk = careAuthority(byCounty, "E07000145")!;
     expect(norfolk.name).toBe("Norfolk");
     // 310 homes ÷ 945,427 residents (ONS MYE2 county row), checked by hand.
     expect(careHomeRate(norfolk.careHomes, norfolk.population)).toBeCloseTo(3.279, 3);
-    expect(careHomeRateEngland(care)).toBeCloseTo(2.4511, 4);
     expect(careHomeRate(3, null)).toBeNull();
     expect(careHomeRate(3, 0)).toBeNull();
+    expect(careHomeRate(null, 100)).toBeNull();
   });
 
   it("shows a real zero as zero (City of London) and missing beds as missing", () => {
     const f = figure("E09000001", "care");
     expect(f.state === "ready" && f.indicator.value).toBe(0);
-    const a = careAuthority(care, "E09000001")!;
-    const beds = careBedsIndicator(council("E09000001"), care, a);
+    const beds = careBedsIndicator(council("E09000001"), byCounty, careAuthority(byCounty, "E09000001")!);
     expect(beds.value).toBeNull();
     expect(beds.missingReason).toBe("not_covered");
   });
 
-  it("carries complete provenance and names the county in its coverage", () => {
+  it("carries complete provenance and names the area the figure covers", () => {
     const c = council("E07000145");
-    const a = careAuthority(care, c.code)!;
-    const f = figure(c.code, "care");
-    if (f.state !== "ready") throw new Error("not ready");
-    for (const i of [f.indicator, careRateIndicator(c, care, a, 1), careBedsIndicator(c, care, a)]) {
-      expect(provenanceProblems(i)).toEqual([]);
-      expect(i.coverage).toBe("Norfolk county, which includes Great Yarmouth");
+    for (const [doc, coverage, period] of [
+      [care, "Great Yarmouth (England)", "CQC register, 1 December 2026"],
+      [byCounty, "Norfolk county, which includes Great Yarmouth", "CQC register, 23 December 2026"],
+    ] as const) {
+      const a = careAuthority(doc, c.code)!;
+      const f = figure(c.code, "care", data({ care: { listed: true, doc, error: null } }));
+      if (f.state !== "ready") throw new Error("not ready");
+      expect(f.indicator.referencePeriod).toBe(period);
+      for (const i of [
+        f.indicator,
+        careRateIndicator(c, doc, a, 1),
+        careBedsIndicator(c, doc, a),
+        careBedRateIndicator(c, doc, a, careHomeRate(a.beds, a.population)),
+      ]) {
+        expect(provenanceProblems(i)).toEqual([]);
+        expect(i.coverage).toBe(coverage);
+      }
     }
-    expect(f.indicator.referencePeriod).toBe("CQC register, 23 December 2026");
   });
 });
 

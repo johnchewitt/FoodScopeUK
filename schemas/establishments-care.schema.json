@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://johnchewitt.github.io/FoodScopeUK/schemas/establishments-care.schema.json",
   "title": "EstablishmentsCare",
-  "description": "Registered care homes in England from a CQC register file (S44), by the local authority the register names (council, or county in two-tier areas) or, from the care directory with filters, by council from coordinates (ADR-0029, amended 30 December 2026). A home registered by two providers counts once. Beds and nursing are null when the file does not record them, never zero. Register facts, not occupancy. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-establishments`.",
+  "description": "Registered care homes in England from a CQC register file (S44): by council from CQC's coordinates (care directory with filters), or by the local authority the register names, which is the county in two-tier areas (CQC directory) (ADR-0029, amended 30 December 2026). A home registered by two providers counts once. Beds, nursing and dormancy are null when the file does not record them, never zero. Register facts, not occupancy. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-establishments`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -41,6 +41,7 @@
       "required": [
         "registrations",
         "dualRegistrations",
+        "repeatedRegistrations",
         "careHomes",
         "assigned",
         "unassigned",
@@ -48,6 +49,7 @@
         "nursing",
         "beds",
         "bedsUnknown",
+        "dormant",
         "population"
       ],
       "properties": {
@@ -59,7 +61,12 @@
         "dualRegistrations": {
           "type": "integer",
           "minimum": 0,
-          "description": "Registrations merged into another: same name and postcode, different provider."
+          "description": "Registrations merged into another because CQC lists the two as a dual registration."
+        },
+        "repeatedRegistrations": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Registrations merged by name: same name and postcode, different provider, not on CQC's list."
         },
         "careHomes": {
           "type": "integer",
@@ -89,7 +96,13 @@
         },
         "bedsUnknown": {
           "type": ["integer", "null"],
-          "minimum": 0
+          "minimum": 0,
+          "description": "Homes with a blank or zero bed number."
+        },
+        "dormant": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Homes registered but not in use (included in careHomes)."
         },
         "population": {
           "type": "integer",
@@ -112,7 +125,8 @@
           "careHomes",
           "registrations",
           "nursing",
-          "beds"
+          "beds",
+          "dormant"
         ],
         "properties": {
           "code": {
@@ -156,6 +170,11 @@
           "beds": {
             "type": ["integer", "null"],
             "minimum": 0
+          },
+          "dormant": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "Homes registered but not in use (included in careHomes)."
           }
         }
       }

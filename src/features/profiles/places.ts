@@ -6,8 +6,10 @@
  *
  * - A dataset that is not published yet, or that does not cover the nation, gives a reason in plain
  *   words, never a zero (P11).
- * - The CQC directory names the authority responsible for social care. In two-tier areas that is the
- *   county, so a district shows its county's figure, named as the county's (ADR-0029 amendment).
+ * - Care homes come from CQC's care directory with filters, which locates each home, so every English
+ *   council has its own figure. When only the CQC directory is available it names the authority
+ *   responsible for social care, in two-tier areas the county: a district then shows its county's
+ *   figure, named as the county's (ADR-0029 amendments).
  */
 import { formatCount, formatPer10k, formatShare } from "@/analysis/format";
 import type { EstablishmentsCare } from "@/types/generated/establishments-care";
@@ -62,9 +64,9 @@ export function careAuthority(doc: EstablishmentsCare | null, code: string | nul
   return doc.authorities.find((a) => a.councils.includes(code)) ?? null;
 }
 
-/** Care homes per 10,000 residents of all ages; null without a population. */
-export function careHomeRate(homes: number, population: number | null): number | null {
-  return population ? (homes / population) * 10_000 : null;
+/** Care homes (or beds) per 10,000 residents of all ages; null without a count or a population. */
+export function careHomeRate(count: number | null, population: number | null): number | null {
+  return population && count !== null ? (count / population) * 10_000 : null;
 }
 
 /** England's rate: every home placed in an authority, over England's residents. */
@@ -161,7 +163,12 @@ export function placeFigures(c: CouncilRow, data: PlaceData): PlaceFigure[] {
         const a = careAuthority(doc, c.code);
         if (!a) return absent("care", "Not in this edition of the register.");
         const rate = careHomeRate(a.careHomes, a.population);
-        const per = rate === null ? "" : `${formatPer10k(rate)} per 10,000 residents`;
+        const per =
+          a.beds !== null
+            ? `${formatCount(a.beds)} registered beds`
+            : rate === null
+              ? ""
+              : `${formatPer10k(rate)} per 10,000 residents`;
         return {
           ...LABELS.care,
           state: "ready",

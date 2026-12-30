@@ -128,6 +128,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 const places = () =>
   screen.getByText("Places, streets and care", { selector: "h3" }).closest("details")! as HTMLElement;
+// The fallback: the committed build of CQC's weekly directory, which names counties and has no beds.
+const byCounty = {
+  ...baseFiles,
+  "data/manifest.json": manifestText,
+  "data/snapshots/2026-12-30/establishments/care-homes.json": readRepoFile(
+    "tests/fixtures/care-homes-cqc-directory-2026-12-23.json",
+  ),
+};
 const real = { ...baseFiles, "data/manifest.json": manifestText };
 const withFlood = {
   ...baseFiles,
@@ -142,21 +150,34 @@ describe("Profile care homes (CQC, real data) and flood exposure (Stage 11)", { 
     await within(kpis()).findByText("588,300", {}, { timeout: 20_000 });
     const card = await within(kpis()).findByRole("article", { name: "Registered care homes (CQC)" });
     expect(await within(card).findByText("86", {}, { timeout: 20_000 })).toBeInTheDocument();
-    expect(card).toHaveTextContent(/1\.46 per 10,000 residents/);
+    expect(card).toHaveTextContent(/2,219 registered beds/);
     expect(places()).toHaveTextContent(/40 of them provide nursing care/);
     expect(places()).toHaveTextContent(/England: 2\.45/);
-    // Beds are not in this CQC file: said so, never a zero.
-    expect(places()).toHaveTextContent(/Registered beds\. The CQC file in use does not record them/);
+    expect(places()).toHaveTextContent(
+      /37\.7 per 10,000 residents; England 77\.7\. Registered, not occupied/,
+    );
     expect(places().querySelector("[data-care-tier]")).toBeNull();
   });
 
-  it("Great Yarmouth: Norfolk's figure, named as the county's", async () => {
+  it("Great Yarmouth: the district's own homes and beds", async () => {
     stubFetch(real);
+    renderAt("?m=profiles&lad=E07000145");
+    expect(await within(kpis()).findByText("34", {}, { timeout: 20_000 })).toBeInTheDocument();
+    expect(kpi("Registered care homes (CQC)")).toHaveTextContent(/1,009 registered beds/);
+    expect(places()).toHaveTextContent(/99\.9 per 10,000 residents/);
+    expect(places().querySelector("[data-care-tier]")).toBeNull();
+    expect(useAppStore.getState().accessMap!.countyCouncils).toEqual([]);
+  });
+
+  it("CQC's weekly directory: Great Yarmouth shows Norfolk's figure, named as the county's", async () => {
+    stubFetch(byCounty);
     renderAt("?m=profiles&lad=E07000145");
     expect(await within(kpis()).findByText("310", {}, { timeout: 20_000 })).toBeInTheDocument();
     const card = kpi("Registered care homes (CQC)");
     expect(card).toHaveTextContent(/Norfolk county · 3\.28 per 10,000 residents/);
     expect(places()).toHaveTextContent(/there is no separate figure for Great Yarmouth/);
+    // Beds are not in that file: said so, never a zero.
+    expect(places()).toHaveTextContent(/Registered beds\. The CQC file in use does not record them/);
     // The map outlines the other six districts the figure covers; one button frames the county.
     const map = useAppStore.getState().accessMap!;
     expect(map.countyCouncils).toHaveLength(6);

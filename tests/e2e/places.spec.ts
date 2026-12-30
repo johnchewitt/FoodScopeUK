@@ -3,9 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Places, streets and care in Local Authority Profiles (Release 2, Stages 10 and 11; review of 30
- * December 2026) against the committed CQC register of 23 December 2026. The expected counts were
- * recounted from the provided file without pipeline or app code (docs/reviews).
+ * December 2026) against the published care homes (CQC care directory with filters, 1 December 2026).
+ * The expected counts were recounted from the provided file without pipeline or app code
+ * (docs/reviews). The county figures use the build of CQC's weekly directory (the fallback, 23
+ * December 2026), served in place of the published file.
  */
+const COUNTY_BUILD = "tests/fixtures/care-homes-cqc-directory-2026-12-23.json";
+const useCountyBuild = (page: Page) =>
+  page.route("**/establishments/care-homes.json", (route) => route.fulfill({ path: COUNTY_BUILD }));
 
 const kpis = (page: Page) => page.getByRole("region", { name: /Local Authority Profiles key figures/ });
 const insights = (page: Page) => page.getByRole("complementary", { name: "Insights" });
@@ -23,7 +28,18 @@ const viewData = (page: Page, key: string) =>
     .evaluate((el: HTMLArcgisMapElement, k) => el.view.container?.dataset[k] ?? null, key);
 const zoom = (page: Page) => page.locator("arcgis-map").evaluate((el: HTMLArcgisMapElement) => el.view.zoom);
 
-test("Great Yarmouth: the county's care homes, its outline on the map, and the whole county in view", async ({
+test("Great Yarmouth: the district's own care homes and beds", async ({ page }) => {
+  await page.goto("./?m=profiles&lad=E07000145");
+  await mapReady(page);
+  const card = kpis(page).getByRole("article", { name: "Registered care homes (CQC)" });
+  await expect(card).toContainText("34", { timeout: 30_000 });
+  await expect(card).toContainText("1,009 registered beds");
+  await expect(places(page)).toContainText("99.9 per 10,000 residents");
+  await expect(places(page)).not.toContainText("Norfolk");
+  await expect.poll(() => viewData(page, "accessCounty"), { timeout: 20_000 }).toBe("0");
+});
+
+test("only CQC's weekly directory: the county's care homes, its outline on the map, and the whole county in view", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -32,6 +48,7 @@ test("Great Yarmouth: the county's care homes, its outline on the map, and the w
       errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push(e.message));
+  await useCountyBuild(page);
   await page.goto("./?m=profiles&lad=E07000145");
   await mapReady(page);
   const card = kpis(page).getByRole("article", { name: "Registered care homes (CQC)" });
@@ -125,17 +142,30 @@ test("every key figure can be reached with a mouse at 1366 px", async ({ page })
   expect(card!.x + card!.width).toBeLessThanOrEqual(panel!.x + 1);
 });
 
-test("comparison: a county and a city as rates, the county named, nations without data stated", async ({
+test("comparison: care homes and beds as rates; nations without data stated", async ({ page }) => {
+  await page.goto("./?m=profiles&lad=E07000145&cmp=E08000003,N09000003&view=compare");
+  const table = page.getByRole("table", { name: "Council comparison" });
+  const homes = table.getByRole("row", { name: /^Care homes per 10,000 residents/ });
+  await expect(homes).toContainText("34 homes", { timeout: 40_000 });
+  await expect(homes).toContainText("3.37");
+  await expect(homes).toContainText("1.46");
+  await expect(homes).toContainText("Data unavailable");
+  const beds = table.getByRole("row", { name: /^Care home beds per 10,000 residents/ });
+  await expect(beds).toContainText("99.9");
+  await expect(beds).toContainText("37.7");
+});
+
+test("comparison with only the weekly directory: the county is named, and there is no beds row", async ({
   page,
 }) => {
-  await page.goto("./?m=profiles&lad=E07000145&cmp=E08000003,N09000003&view=compare");
-  const row = page
-    .getByRole("table", { name: "Council comparison" })
-    .getByRole("row", { name: /^Care homes per 10,000 residents/ });
-  await expect(row).toContainText("310 homes, whole of Norfolk county", { timeout: 40_000 });
-  await expect(row).toContainText("3.28");
-  await expect(row).toContainText("1.46");
-  await expect(row).toContainText("Data unavailable");
+  await useCountyBuild(page);
+  await page.goto("./?m=profiles&lad=E07000145&cmp=E08000003&view=compare");
+  const table = page.getByRole("table", { name: "Council comparison" });
+  await expect(table.getByRole("row", { name: /^Care homes per 10,000 residents/ })).toContainText(
+    "310 homes, whole of Norfolk county",
+    { timeout: 40_000 },
+  );
+  await expect(table.getByRole("row", { name: /^Care home beds/ })).toHaveCount(0);
 });
 
 for (const vp of [
@@ -144,6 +174,7 @@ for (const vp of [
 ]) {
   test(`${vp.name}: the section fits, and axe finds nothing serious`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
+    await useCountyBuild(page); // the longer of the two versions of the section
     await page.goto("./?m=profiles&lad=E07000145");
     await mapReady(page);
     await page.locator("header button[aria-controls=insights-panel]").click();

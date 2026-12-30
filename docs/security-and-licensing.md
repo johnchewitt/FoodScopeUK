@@ -104,4 +104,4 @@ What the Stage 8 tests recompute from the raw published files, without the asses
 ## Addendum — 30 December 2026 (review of Stages 9–11)
 
 - **`npm audit` is no longer 0.** Three advisories, published after the October review: es-toolkit (high) is the only one in the shipped code, inside Calcite, which does not import the affected function. cross-spawn and minimatch are in the lint tools only. The fix is its own change (B87).
-- **CQC register (S44).** The public file holds phone numbers and many locations named after a person. The repository keeps only the care-home rows and the eight columns the figures use.
+- **CQC registers (S44).** The public files hold phone numbers, the names of registered managers, nominated individuals and partners, and many locations named after a person. The repository keeps only the care-home rows and the columns the figures use; a test checks that no manager or phone column is committed.

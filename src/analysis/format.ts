@@ -160,6 +160,8 @@ export function formatByUnit(value: number | string | null, unit: string): strin
     case "stores per 10,000 residents":
     case "care homes per 10,000 residents":
       return formatPer10k(value);
+    case "care home beds per 10,000 residents":
+      return nf(1, 1).format(value);
     case "stores per km²":
       return formatPerKm2(value);
     case "residents":

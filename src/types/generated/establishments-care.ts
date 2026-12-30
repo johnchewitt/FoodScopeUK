@@ -1,7 +1,7 @@
 /* Generated from schemas/establishments-care.schema.json by scripts/gen-types.mjs — do not edit by hand. */
 
 /**
- * Registered care homes in England from a CQC register file (S44), by the local authority the register names (council, or county in two-tier areas) or, from the care directory with filters, by council from coordinates (ADR-0029, amended 30 December 2026). A home registered by two providers counts once. Beds and nursing are null when the file does not record them, never zero. Register facts, not occupancy. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-establishments`.
+ * Registered care homes in England from a CQC register file (S44): by council from CQC's coordinates (care directory with filters), or by the local authority the register names, which is the county in two-tier areas (CQC directory) (ADR-0029, amended 30 December 2026). A home registered by two providers counts once. Beds, nursing and dormancy are null when the file does not record them, never zero. Register facts, not occupancy. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-establishments`.
  */
 export interface EstablishmentsCare {
   schemaVersion: 1;
@@ -18,9 +18,13 @@ export interface EstablishmentsCare {
      */
     registrations: number;
     /**
-     * Registrations merged into another: same name and postcode, different provider.
+     * Registrations merged into another because CQC lists the two as a dual registration.
      */
     dualRegistrations: number;
+    /**
+     * Registrations merged by name: same name and postcode, different provider, not on CQC's list.
+     */
+    repeatedRegistrations: number;
     /**
      * Homes after merging dual registrations.
      */
@@ -33,7 +37,14 @@ export interface EstablishmentsCare {
     outsideEngland: number;
     nursing: number | null;
     beds: number | null;
+    /**
+     * Homes with a blank or zero bed number.
+     */
     bedsUnknown: number | null;
+    /**
+     * Homes registered but not in use (included in careHomes).
+     */
+    dormant: number | null;
     population: number;
   };
   /**
@@ -61,6 +72,10 @@ export interface EstablishmentsCare {
        */
       nursing: number | null;
       beds: number | null;
+      /**
+       * Homes registered but not in use (included in careHomes).
+       */
+      dormant: number | null;
     },
     ...{
       code: string;
@@ -83,6 +98,10 @@ export interface EstablishmentsCare {
        */
       nursing: number | null;
       beds: number | null;
+      /**
+       * Homes registered but not in use (included in careHomes).
+       */
+      dormant: number | null;
     }[]
   ];
   notCovered: {

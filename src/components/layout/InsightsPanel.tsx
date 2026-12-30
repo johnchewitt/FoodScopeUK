@@ -208,7 +208,7 @@ export function InsightsPanel() {
                 <StatusItem
                   tone="ok"
                   title={`Care homes snapshot ${familySnapshot(manifest.data, "establishments")}`}
-                  detail="Registered care homes in England (CQC) by council, or by county in two-tier areas. Used by Local Authority Profiles."
+                  detail="Registered care homes and beds in England (CQC), by council. Used by Local Authority Profiles."
                 />
               )}
               {familySnapshot(manifest.data, "hazard") && (

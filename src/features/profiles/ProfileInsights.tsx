@@ -1,6 +1,13 @@
 import { BookOpenCheck, Focus, GitCompareArrows, Info, Lightbulb, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { formatCount, formatKm, formatPer10k, formatPopulation, formatShare } from "@/analysis/format";
+import {
+  formatByUnit,
+  formatCount,
+  formatKm,
+  formatPer10k,
+  formatPopulation,
+  formatShare,
+} from "@/analysis/format";
 import {
   breakClass,
   breakLabels,
@@ -235,6 +242,8 @@ function Overview({ c }: { c: CouncilRow }) {
   );
 }
 
+const formatBeds = (rate: number | null) => formatByUnit(rate, "care home beds per 10,000 residents");
+
 /**
  * Places, streets and care (Release 2, Stages 10 and 11). Each figure with its source, or the
  * reason it is missing. A county's care home figure is named as the county's, and one button shows
@@ -247,6 +256,7 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
   const a = careAuthority(doc, c.code);
   const rate = a ? careHomeRate(a.careHomes, a.population) : null;
   const england = doc ? careHomeRateEngland(doc) : null;
+  const bedRate = a ? careHomeRate(a.beds, a.population) : null;
   const county = p.careCounty;
   const countyBox = county && p.councils ? councilsBBox(p.councils, county.councils) : null;
   const flood = p.flood.doc?.councils.find((r) => r.code === c.code);
@@ -294,7 +304,7 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
               indicator={f.indicator}
               hint={
                 f.key === "care" && a && a.nursing !== null
-                  ? `${formatCount(a.nursing)} of them provide nursing care.`
+                  ? `${formatCount(a.nursing)} of them provide nursing care.${a.dormant ? ` ${formatCount(a.dormant)} dormant: registered but not in use.` : ""}`
                   : f.key === "flood" && flood
                     ? `${formatCount(floodExposure(flood).higher)} where the chance is 1 % or more in any year (High or Medium).`
                     : undefined
@@ -317,7 +327,11 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
           <Row
             label={`Registered beds${county ? `, ${county.name} county` : ""}`}
             indicator={careBedsIndicator(c, doc, a)}
-            hint="Registered, not occupied."
+            hint={
+              bedRate === null || doc.totals.beds === null
+                ? "Registered, not occupied."
+                : `${formatBeds(bedRate)} per 10,000 residents; England ${formatBeds(careHomeRate(doc.totals.beds, doc.totals.population))}. Registered, not occupied.`
+            }
           />
         )}
       </dl>
@@ -1370,9 +1384,8 @@ function Evidence({ p, c }: { p: ProfileData; c: CouncilRow }) {
             {p.care.doc.edition},{" "}
             {p.care.doc.basis === "coordinates" ? "placed by" : "by the authority it names, not by"}{" "}
             coordinates. {formatCount(p.care.doc.totals.registrations)} registrations in England are{" "}
-            {formatCount(p.care.doc.totals.careHomes)} homes once dual registrations are counted once;{" "}
-            {formatCount(p.care.doc.totals.unassigned)} have no authority and are in no council&rsquo;s
-            figure.
+            {formatCount(p.care.doc.totals.careHomes)} homes once a home with two registrations counts once;{" "}
+            {formatCount(p.care.doc.totals.unassigned)} cannot be placed and are in no council&rsquo;s figure.
           </li>
         )}
         <li>

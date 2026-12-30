@@ -80,4 +80,4 @@ B82–B85, maintenance cadences, CLAUDE.md.
 
 ## Addendum — review of 30 December 2026
 
-John provided the CQC directory, not the care directory with filters this report expected. The care-home build was rewritten and now publishes real figures; the flood route for files too large to commit, described above as working, did not exist and has been built; the Very Low band no longer counts as exposure. See `docs/reviews/2026-12-30-review-stages-9-11.md`.
+John provided the CQC directory first and then the care directory with filters this report expected. The care-home build was rewritten for both and publishes homes and beds for every English council; the flood route for files too large to commit, described above as working, did not exist and has been built; the Very Low band no longer counts as exposure. See `docs/reviews/2026-12-30-review-stages-9-11.md`.

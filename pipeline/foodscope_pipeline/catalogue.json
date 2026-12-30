@@ -298,11 +298,11 @@
   },
   {
     "id": "S44",
-    "title": "CQC directory of registered locations (England)",
+    "title": "CQC care directory with filters (England)",
     "publisher": "Care Quality Commission",
     "url": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data",
     "licence": "Open Government Licence v3.0",
     "status": "verified",
-    "notes": "Register of health and social care locations in England, edition of 23 December 2026, provided by John: 57,276 locations, 14,925 of them care homes (service types Residential homes or Nursing homes). It names the local authority responsible for social care, so two-tier areas have a county figure and districts have none. It holds no coordinates and no bed numbers; CQC's monthly care directory with filters adds both and is supported by the same step. A home registered by two providers is counted once (same name and postcode, different provider). Register facts, not occupancy. England only: CIW, Care Inspectorate and RQIA wait on verification (B83)."
+    "notes": "Register of health and social care locations in England as at 1 December 2026, provided by John: 57,199 locations, 14,914 of them care homes, with coordinates, registered beds, dormancy and CQC's list of dual registrations. A home registered by two providers is counted once: 14,426 homes and 457,111 registered beds. Dormant homes are included. Register facts, not occupancy. CQC's weekly directory (edition of 23 December 2026, also provided) is the fallback: no beds or coordinates, and counties instead of districts. Names of managers and phone numbers are not kept. CQC is not the source of the analysis. England only: CIW, Care Inspectorate and RQIA wait on verification (B83)."
   }
 ]

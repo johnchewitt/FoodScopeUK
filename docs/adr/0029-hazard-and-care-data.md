@@ -73,3 +73,13 @@ concentrated (the care registers, CQC first). Three constraints:
 - **Large extents are read in batches and reduced in the online step** to `code,band` per small area, committed with the source's checksum.
 
 **Consequences.** A CQC directory edition can be added with two commands. When the care directory with filters arrives, its columns must be verified before use, and district figures and beds appear without an app change.
+
+## Second amendment — 30 December 2026 (care directory with filters received)
+
+John provided CQC's care directory with filters the same day. Decisions:
+- **It is the published source.** Every English council has its own homes and beds. The CQC directory stays as the fallback, because CQC says its monthly file can be late; the county wording and outline above apply only then.
+- **CQC's list decides dual registrations**, and its primary record supplies the beds. The name-and-postcode rule stays for registrations the list does not cover, and is counted separately.
+- **Dormant homes are counted and named**, so that the figure matches CQC's own filter. Scenario E should leave them out: CQC defines them as registered but not in use.
+- **CQC's authority name checks the coordinates.** A build with more than 0.1 % of homes outside it stops.
+- **The file is read row by row** (`ods.iter_sheets`): its content is 446 MB of XML. No dependency was added.
+- **UPRNs are kept but not used.** They would link homes to S39 in Stage 12.

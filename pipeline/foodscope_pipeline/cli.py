@@ -124,8 +124,8 @@ def main(argv: list[str] | None = None) -> int:
     bh.add_argument("--extent-file", default=None, help="path of an extents file too large to commit (online-step processing, ADR-0029)")
     bh.add_argument("--out", default=None, help="output root (default: public/data)")
 
-    xc = sub.add_parser("extract-cqc", help="OFFLINE: a CQC directory CSV downloaded by hand → its care-home rows, row accounting and checksums in pipeline/raw/cqc-provided/<edition>/ (phone numbers and other services are not copied)")
-    xc.add_argument("--file", required=True, help="path of the CQC directory CSV, as downloaded")
+    xc = sub.add_parser("extract-cqc", help="OFFLINE: a CQC file downloaded by hand (care directory with filters .ods, or CQC directory .csv) → its care-home rows, row accounting and checksums in pipeline/raw/cqc-provided/<edition>/ (names of managers, phone numbers and other services are not copied)")
+    xc.add_argument("--file", required=True, help="path of the CQC file, as downloaded (.ods or .csv)")
     xc.add_argument("--received-at", required=True, help="when the file was received, YYYY-MM-DDTHH:MM:SSZ")
 
     be = sub.add_parser("build-establishments", help="OFFLINE: CQC register (provided file) → care homes per council or county: <out>/snapshots/<snapshot>/establishments/ + reports/establishments-qa-<snapshot>.json")
@@ -309,11 +309,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "extract-cqc":
-        from foodscope_pipeline.sources.cqc_directory import extract_directory
+        from foodscope_pipeline.sources.cqc_directory import extract_directory, extract_filters
 
         source = Path(args.file)
         try:
-            folder = extract_directory(source, RAW, args.received_at, re.sub(r"^[0-9a-f]{8}-", "", source.name))
+            extract = extract_filters if source.suffix.lower() == ".ods" else extract_directory
+            folder = extract(source, RAW, args.received_at, re.sub(r"^[0-9a-f]{8}-", "", source.name))
         except (OSError, RuntimeError, ValueError) as exc:
             logging.error("extract-cqc failed: %s", exc)
             return 1

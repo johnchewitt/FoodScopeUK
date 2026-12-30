@@ -451,7 +451,7 @@ export function careHomesIndicator(
     sourceIds: ["S44"],
     referencePeriod: carePeriod(doc),
     coverage: careCoverage(c, a),
-    method: `Care homes on the CQC register (with or without nursing), ${carePlacement(doc, a)}. ${formatCount(a.registrations)} registrations; a home registered by two providers counts once. A register fact, not occupancy. England only.`,
+    method: `Care homes on the CQC register (with or without nursing), ${carePlacement(doc, a)}. ${formatCount(a.registrations)} registrations; a home registered by two providers counts once.${a.dormant ? ` Includes ${formatCount(a.dormant)} dormant (registered, not in use).` : ""} A register fact, not occupancy. England only.`,
     scope: "local",
   };
 }
@@ -499,9 +499,30 @@ export function careBedsIndicator(
     method:
       a.beds === null
         ? "The CQC directory does not record beds. CQC publishes them in its monthly care directory with filters."
-        : "Sum of the beds each home is registered for. Not occupancy.",
+        : "Sum of the beds each home is registered for; a home registered by two providers counts once. Not occupancy, and not vacancies.",
     scope: "local",
     ...(a.beds === null ? { missingReason: "not_covered" as const } : {}),
+  };
+}
+
+export function careBedRateIndicator(
+  c: CouncilRow,
+  doc: EstablishmentsCare,
+  a: CareAuthority,
+  rate: number | null,
+): Indicator<number> {
+  return {
+    id: "profile.care_home_bed_rate",
+    label: "Care home beds per 10,000 residents",
+    value: rate,
+    unit: "care home beds per 10,000 residents",
+    provenance: "derived",
+    sourceIds: ["S44", "S18"],
+    referencePeriod: `${carePeriod(doc).replace("CQC register, ", "CQC ")}; residents mid-2025`,
+    coverage: careCoverage(c, a),
+    method: `${a.beds === null ? "No bed numbers" : `${formatCount(a.beds)} registered beds`} ÷ ${a.population === null ? "no population" : formatCount(a.population)} residents of all ages × 10,000. Registered beds, not occupancy or need.`,
+    scope: "local",
+    ...(rate === null ? { missingReason: "not_covered" as const } : {}),
   };
 }
 

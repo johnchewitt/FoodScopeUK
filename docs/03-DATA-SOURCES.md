@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — Verified data catalogue and manifest |
-| **Version** | 1.2 — 30 December 2026 (S44 verified from the file John provided and rewritten; S43 bands and large-file route; S39 edition seen). Earlier, 1.1 — 26 October 2026 (Stage 7 data step: S17 verified, Scotland's Data Zone Centroids 2022 with Census 2022 population; S15 population-weighted centroids for every LSOA; S32 2022 lookup now used; S16, S18 and S19 notes for the Scenario Lab. Earlier the same day, 1.0: the sixteen Food Origins baskets: S01 snapshot 2026-10-26 for the other eleven baskets of spec §6.1; gate G3 cleared against S05 Defra trade codes, now verified; S10 adds AUK chapter 8 and Table 7.6b; S09 Table 12 apples. Earlier the same day, 0.9: S38 added, OpenStreetMap roads for Northern Ireland from John's file; S37 NIR railway lines in the summary table; S34 still unreachable. Earlier, 0.8 — 25 October 2026: Stage 6 module: figures shown by the Risk Explorer checked against the raw files, §11. Earlier: Stage 6 data step: S03 theme 3 tables and S23 verified; S30–S33, S35 and S36 added and verified; S34 (OSNI roads) unreachable; S13, S15 and S17 notes updated. Earlier: pre-Stage 5 data steps S13, S15, S16, S19, S20, S29, gates G8–G11; context step S09, S10, S21) |
+| **Version** | 1.2 — 30 December 2026 (S44 verified from both files John provided and rewritten; S43 bands and large-file route; S39 edition seen). Earlier, 1.1 — 26 October 2026 (Stage 7 data step: S17 verified, Scotland's Data Zone Centroids 2022 with Census 2022 population; S15 population-weighted centroids for every LSOA; S32 2022 lookup now used; S16, S18 and S19 notes for the Scenario Lab. Earlier the same day, 1.0: the sixteen Food Origins baskets: S01 snapshot 2026-10-26 for the other eleven baskets of spec §6.1; gate G3 cleared against S05 Defra trade codes, now verified; S10 adds AUK chapter 8 and Table 7.6b; S09 Table 12 apples. Earlier the same day, 0.9: S38 added, OpenStreetMap roads for Northern Ireland from John's file; S37 NIR railway lines in the summary table; S34 still unreachable. Earlier, 0.8 — 25 October 2026: Stage 6 module: figures shown by the Risk Explorer checked against the raw files, §11. Earlier: Stage 6 data step: S03 theme 3 tables and S23 verified; S30–S33, S35 and S36 added and verified; S34 (OSNI roads) unreachable; S13, S15 and S17 notes updated. Earlier: pre-Stage 5 data steps S13, S15, S16, S19, S20, S29, gates G8–G11; context step S09, S10, S21) |
 | **Verification date** | 23 October 2026; S11, S12, S14 and S18 re-verified 24 October 2026; S09, S10 and S21 verified 25 October 2026; S03, S23, S30–S33, S35 and S36 verified 25 October 2026 (Stage 6 data step); S37 verified 25 October 2026; S38 verified 26 October 2026; S01 (sixteen baskets), S05 and S10 chapter 8 verified 26 October 2026; S15 (every centroid), S17 and S32 (2022 lookup) verified 26 October 2026 (Stage 7 data step); S44 verified 30 December 2026 |
 | **Machine-readable form** | Generated into `public/data/snapshots/<date>/catalogue.json` by the pipeline from Stage 2 |
 
@@ -71,7 +71,7 @@ Each source has an ID (`S01`…) used in code (`Indicator.sourceIds`), the manif
 | S41 | OS Open Linked Identifiers (GB) | Ordnance Survey | 🟡 listing only | — (Stages 12–13) | R2 |
 | S42 | Flood Map for Planning, Flood Zones 2 and 3 (England) | Environment Agency | 🟡 disabled (G22) | — | R2 |
 | S43 | Risk of Flooding from Rivers and Sea (England) | Environment Agency | 🟡 download route to confirm (G22) | Profiles (not published yet) | R2 |
-| S44 | CQC directory of registered locations (England) | Care Quality Commission | ✅ (edition of 23 December 2026, provided by John) | Profiles | R2 |
+| S44 | CQC care directory with filters, and CQC directory as fallback (England) | Care Quality Commission | ✅ (1 December 2026; 23 December 2026; provided by John) | Profiles | R2 |
 
 ---
 
@@ -698,31 +698,33 @@ Environment Agency, OGL v3.0, EPSG:27700, quarterly: the likelihood of flooding 
 - **Meaning:** estimated exposure to the published extents — the centroid stands for the area, as the Scenario Lab's straight-line distances do. Never a property-level or depth assessment, never a forecast.
 - **Limits:** England only; NRW (Wales), SEPA (Scotland) and DfI Rivers (NI) wait on licence and route verification (B84) and are listed as not covered.
 
-### S44 — CQC directory of registered locations (England) ✅ (verified 30 Dec 2026, edition of 23 December 2026)
+### S44 — CQC care directory with filters (England) ✅ (verified 30 Dec 2026, as at 1 December 2026)
 
-Care Quality Commission, OGL v3.0 with acknowledgement. John downloaded the file from [Using CQC data](https://www.cqc.org.uk/about-us/transparency/using-cqc-data) and attached it on 30 December 2026: 19,073,124 bytes, SHA-256 `d7c1aad06676bbaca108e77e0f5ab1d33aa46a43a6373cacbbad942a8aceba9b`, UTF-8, four title lines, then 15 columns and 57,276 locations.
+Care Quality Commission, OGL v3.0 with acknowledgement. John downloaded both CQC files from [Using CQC data](https://www.cqc.org.uk/about-us/transparency/using-cqc-data) and attached them on 30 December 2026.
 
-**Which CQC file.** CQC publishes two, and Stage 11 was written for the other one:
-
-| | CQC directory (in use) | Care directory with filters (supported, not received) |
+| | Care directory with filters (**published**) | CQC directory (fallback) |
 |---|---|---|
-| Updated | About weekly | About monthly |
-| Care homes | From `Service types` | `Care home?` flag |
-| Place | `Postcode` and `Local authority` (the authority responsible for social care) | Latitude and longitude |
-| Beds | **Not recorded** | Recorded |
-| Figures it supports | 132 single-tier councils; 21 counties. **No figure for the 164 shire districts** | Every council |
+| File | `01_December_2026_HSCA_Active_Locations.ods`, 24,240,240 bytes; checksum in `raw/cqc-provided/2026-12-01/index.json` | `23_December_2026_CQC_directory.csv`, 19,073,124 bytes; checksum in `raw/cqc-provided/2026-12-23/index.json` |
+| Updated | About monthly; CQC says its files are delayed while it changes systems | About weekly |
+| Rows | 57,199 locations, 14,914 care homes | 57,276 locations, 14,925 care homes |
+| Place | Latitude and longitude, and the authority responsible for social care | That authority only (the county in two-tier areas) |
+| Beds, dormancy, dual registrations | Recorded | Not recorded |
+| Figures | All 296 councils | 132 councils and 21 counties |
 
-**Verified fields:** `Name`, `Postcode`, `Service types` (separated by `|`), `Provider name`, `Local authority`, `Region`, `CQC Location ID (for office use only)`, `CQC Provider ID (for office use only)`. The columns of the care directory with filters are still candidates, not verified.
+**Verified fields.**
+- Care directory, sheet `HSCA_Active_Locations` (122 columns): `Location ID`, `Location Name`, `Dormant (Y/N)`, `Care home?`, `Care homes beds`, `Location Postal Code`, `Location Local Authority`, `Location UPRN ID`, `Location Latitude`, `Location Longitude`, `Provider ID`, `Service type - Care home service with nursing`, `Service type - Care home service without nursing`, `Primary ID (Dual registration locations)`. Sheet `Dual_Registration_Locations`: `Location ID`, `Linked Organisation ID`, `Relationship`, `Relationship Start Date`, `Primary ID`.
+- CQC directory: `Name`, `Postcode`, `Service types`, `Local authority`, `Region`, and the location and provider IDs.
 
 **Method.**
-- **Care home** = a service type of "Residential homes" (without nursing) or "Nursing homes" (with nursing): 14,925 registrations.
-- **Dual registrations.** CQC lets two companies hold a registration for one home and be jointly responsible for it. The same name and postcode with different providers is counted once: 495 registrations merge, leaving **14,430 homes**. The same provider twice at a postcode stays two homes (three cases, e.g. 200 and 202 Harborough Road).
-- **Place.** The register's authority name matches ONS's exactly for all 153 authorities. MYE2 (S18) gives each county's districts; their populations are checked against the county's.
-- **Nine homes name no authority.** They are in England's total and in no council's figure. Their names are in `pipeline/reports/establishments-qa-2026-12-30.json`.
+- **Care home:** `Care home?` = Y. It agrees with the two care-home service types for every row, and the reader refuses a file where it does not. A home with both types is a nursing home (CQC's README).
+- **Place:** point-in-polygon on the BFE boundaries (EPSG:27700). **All 14,910 located registrations fall in the authority CQC names.** The build stops if more than 0.1 % do not.
+- **One home, two registrations.** 466 registrations merge through CQC's own dual-registration list, keeping the primary record's beds. Another 22 have the same name, postcode, coordinates and beds under two providers but are not on the list, which is what a change of owner looks like before the old registration is cancelled. That leaves **14,426 homes and 457,111 registered beds**.
+- **Dormant:** 117 homes are registered but not in use. They are in the count, as in CQC's filter, and are named beside it.
+- **Unknown:** three homes have a blank or zero bed number, and four have no coordinates. The four are in England's total and in no council's figure.
 
-**What is committed.** The 14,925 care-home rows with eight columns, and the row accounting (`extract-cqc`). Phone numbers and the 42,351 rows for GPs, dentists and other services, many named after a person, serve no figure and are not copied into the public repository. The original's checksum is recorded.
+**What is committed.** Care-home rows and the columns above. Registered managers', nominated individuals' and partners' names, phone numbers and the rows for other services are not copied. `Location UPRN ID` is kept for Stage 12 and is not shown.
 
-- **Meaning:** register facts, not occupancy, places or need. Homes differ in size and in whom they care for, so a rate per resident does not compare provision.
+- **Meaning:** register facts, not occupancy, vacancies or need. CQC asks not to be quoted as the source of analysis made from its data; the figures are labelled Derived.
 - **Limits:** England only; CIW (Wales), Care Inspectorate (Scotland) and RQIA (NI) wait on verification (B83).
 
 ## 9. Known gaps and substitutes
@@ -736,7 +738,6 @@ Care Quality Commission, OGL v3.0 with acknowledgement. John downloaded the file
 | UK-wide comparable deprivation | Indices differ by nation and year | Within-nation deciles; comparability warnings |
 | Addressable properties and streets in Northern Ireland | UPRN/USRN are GB products; Pointer (LPS) is not open | Profiles state the gap, never zeros; verify Pointer's licence before any NI identifier work (backlog) |
 | Flood extents outside England | RoFRS is an EA (England) product | NRW, SEPA and DfI Rivers onboard as licences and routes verify (B84); profiles state the gap |
-| Care homes by shire district | The CQC directory names the county | The district's profile shows the county's figure, labelled as the county's; the care directory with filters would give district figures and beds (B86) |
 | Care registers outside England | CQC registers England | CIW, Care Inspectorate and RQIA onboard as licences and files verify (B83); profiles state the gap |
 | PPFI for Northern Ireland (v2) | Unconfirmed | Gate in Stage 2; NI-native indicator set as fallback |
 | Food import entry-point dependency by commodity | Published for food groups only (UKFSR 3_2_2a/b, S03); DfT records no commodity for unitised traffic (S23) | Risk Explorer and Scenario B show UKFSR's published shares; DfT tonnage shown as all-cargo context; HMRC port data only if verified (S28) |

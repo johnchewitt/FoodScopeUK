@@ -340,8 +340,11 @@ test.describe("Key figures are never hidden", () => {
     await expect(strip).toHaveAttribute("data-overflow-end", "true");
     await expect(strip).toHaveAttribute("tabindex", "0");
     await strip.focus();
-    await page.keyboard.press("ArrowRight", { delay: 20 });
-    for (let i = 0; i < 24; i++) await page.keyboard.press("ArrowRight");
+    // Press until the row has no more cards to the right; its smooth scroll takes time on a slow runner.
+    await expect(async () => {
+      await page.keyboard.press("ArrowRight");
+      await expect(strip).not.toHaveAttribute("data-overflow-end", "true", { timeout: 250 });
+    }).toPass({ timeout: 30_000, intervals: [50] });
     await expect(strip).toHaveAttribute("data-overflow-start", "true");
     const [s, c] = await Promise.all([strip.boundingBox(), last.boundingBox()]);
     expect(c!.x + c!.width).toBeLessThanOrEqual(s!.x + s!.width - 15); // fully inside (strip has 16 px padding)

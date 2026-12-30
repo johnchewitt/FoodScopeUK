@@ -12,6 +12,7 @@ import type { Indicator } from "@/types/indicator";
 import { sliceColour } from "./charts";
 import {
   beyondIndicator,
+  careBedRateIndicator,
   careRateIndicator,
   concentrationIndicator,
   decileShareIndicator,
@@ -94,15 +95,23 @@ function placeCell(p: ProfileData, c: CouncilRow, key: PlaceKey): Indicator<numb
 }
 
 /** Care homes as a rate, so that a county and a city can be read side by side; names the county. */
-function CareCell({ p, c }: { p: ProfileData; c: CouncilRow }) {
+function CareCell({ p, c, beds = false }: { p: ProfileData; c: CouncilRow; beds?: boolean }) {
   const doc = p.care.doc;
   const a = careAuthority(doc, c.code);
   if (!doc || !a) return placeCell(p, c, "care") as ReactNode;
   return (
     <>
-      <Metric compact indicator={careRateIndicator(c, doc, a, careHomeRate(a.careHomes, a.population))} />
+      <Metric
+        compact
+        indicator={
+          beds
+            ? careBedRateIndicator(c, doc, a, careHomeRate(a.beds, a.population))
+            : careRateIndicator(c, doc, a, careHomeRate(a.careHomes, a.population))
+        }
+      />
       <span className="table-sub">
-        {formatCount(a.careHomes)} homes{a.tier === "county" ? `, whole of ${a.name} county` : ""}
+        {beds ? `${formatCount(a.beds ?? 0)} registered beds` : `${formatCount(a.careHomes)} homes`}
+        {a.tier === "county" ? `, whole of ${a.name} county` : ""}
       </span>
     </>
   );
@@ -290,6 +299,15 @@ function CompareBody() {
                 comparability="england"
                 cells={cols.map((x) => (
                   <CareCell p={p} c={x.c} />
+                ))}
+              />
+            )}
+            {p.care.doc?.totals.beds != null && (
+              <CompareRow
+                label="Care home beds per 10,000 residents"
+                comparability="england"
+                cells={cols.map((x) => (
+                  <CareCell p={p} c={x.c} beds />
                 ))}
               />
             )}
