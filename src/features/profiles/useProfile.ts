@@ -9,6 +9,8 @@ import {
   areaDatasetIds,
   CONTEXT_COUNCILS_DATASET_ID,
   CONTEXT_PRODUCTION_DATASET_ID,
+  ESTABLISHMENTS_CARE_DATASET_ID,
+  HAZARD_FLOOD_DATASET_ID,
   IDENTIFIERS_COUNTS_DATASET_ID,
 } from "@/map/layerIds";
 import { familySnapshot, findDataset, useManifest } from "@/services/data/queries";
@@ -29,7 +31,9 @@ import {
 import {
   validateAreaBoundaries,
   validateAreaIndicators,
+  validateCareHomes,
   validateCouncilContext,
+  validateFloodExposure,
   validateIdentifierCounts,
   validateUkProduction,
 } from "./validate";
@@ -169,6 +173,20 @@ export function useProfile() {
     identifiersListed ? IDENTIFIERS_COUNTS_DATASET_ID : null,
     validateIdentifierCounts,
   );
+  // Release 2, Stage 11: optional like the identifiers family; cards state the gap until published.
+  const floodListed = useMemo(
+    () => Boolean(findDataset(manifest.data, HAZARD_FLOOD_DATASET_ID)),
+    [manifest.data],
+  );
+  const floodQuery = useValidatedDataset(floodListed ? HAZARD_FLOOD_DATASET_ID : null, validateFloodExposure);
+  const careListed = useMemo(
+    () => Boolean(findDataset(manifest.data, ESTABLISHMENTS_CARE_DATASET_ID)),
+    [manifest.data],
+  );
+  const careQuery = useValidatedDataset(
+    careListed ? ESTABLISHMENTS_CARE_DATASET_ID : null,
+    validateCareHomes,
+  );
   const deepCodes = useMemo(() => deepCouncils(manifest.data), [manifest.data]);
 
   const councils = useMemo<CouncilRow[] | null>(
@@ -241,6 +259,8 @@ export function useProfile() {
       doc: identifiersQuery.data ?? null,
       error: identifiersQuery.error ?? null,
     },
+    flood: { listed: floodListed, doc: floodQuery.data ?? null, error: floodQuery.error ?? null },
+    care: { listed: careListed, doc: careQuery.data ?? null, error: careQuery.error ?? null },
     sources: {
       context: findDataset(manifest.data, CONTEXT_COUNCILS_DATASET_ID),
       identifiers: findDataset(manifest.data, IDENTIFIERS_COUNTS_DATASET_ID),

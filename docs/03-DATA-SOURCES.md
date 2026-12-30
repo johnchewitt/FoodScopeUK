@@ -678,6 +678,24 @@ OS Downloads API `https://api.os.uk/downloads/v1/products/OpenUSRN/downloads` (O
 
 OS Downloads API `https://api.os.uk/downloads/v1/products/LIDS/downloads` (OGL v3.0). The authoritative UPRN↔USRN↔TOID relationships, no geometry. Stage 10 caches and records the downloads listing only; the relationship files are processed by the Release 2 stage that consumes them (council uploads and street analysis). Recorded now so the source, licence and cadence are on the Evidence page from the start.
 
+### S42 — Flood Map for Planning (Rivers and Sea), Flood Zones 2 and 3 🟡 (disabled pending G22)
+
+Environment Agency planning flood zones for England (OGL v3.0, EPSG:27700). Disabled in `config/hazard_sources.json` until RoFRS (S43) is through end to end; the Defra Data Services Platform download route must be confirmed first (gate G22, ADR-0029).
+
+### S43 — Risk of Flooding from Rivers and Sea (RoFRS) 🟡 (onboarded 29 Dec 2026; route to confirm, gate G22)
+
+Environment Agency, OGL v3.0, EPSG:27700, quarterly: the likelihood of flooding from rivers and the sea for England in four bands (High, Medium, Low, Very Low), allowing for the presence and condition of defences. The DSP serves spatial data through "download by area of interest", not a stable static URL, so `fetch-hazards` **refuses to run** until the national download route and format are confirmed and recorded in `config/hazard_sources.json` (G22) — endpoints are never guessed. Once fetched: layers and fields recorded as found (`ea.rofrs-schema.json`); `build-hazards` counts, per English council, the small areas and Census residents whose population-weighted centroid falls in an extent of each band (most severe wins; multi-band and border artefacts counted and reported).
+
+- **Meaning:** estimated exposure to the published extents — the centroid stands for the area, as the Scenario Lab's straight-line distances do. Never a property-level or depth assessment, never a forecast.
+- **Limits:** England only; NRW (Wales), SEPA (Scotland) and DfI Rivers (NI) wait on licence and route verification (B84) and are listed as not covered.
+
+### S44 — CQC care directory with filters 🟡 (onboarded 29 Dec 2026; first provided edition pending)
+
+Care Quality Commission monthly register of health and social care locations in England (OGL v3.0, with CQC acknowledgement), with coordinates, a care-home flag and registered beds. The monthly URL is dated, so each edition arrives as a **provided file** (`pipeline/raw/cqc-provided/<edition>/`, the S38 route) with checksums recorded; columns are found from candidates and recorded (`fieldsUsed`), never assumed. `build-establishments` counts active care homes and registered beds per English council, located by the directory's own coordinates, point-in-polygon on the BFE boundaries (ADR-0020); rows without coordinates are rejects with reasons.
+
+- **Meaning:** register facts — registered homes and beds, not occupancy or need.
+- **Limits:** England only; CIW (Wales), Care Inspectorate (Scotland) and RQIA (NI) wait on verification (B83).
+
 ## 9. Known gaps and substitutes
 
 | Need in brief | Situation | Approach |
@@ -688,6 +706,8 @@ OS Downloads API `https://api.os.uk/downloads/v1/products/LIDS/downloads` (OGL v
 | Realistic travel-time catchments | Requires routing | Release 1 straight-line (labelled); Release 3 pre-computed network times (OSM + documented speeds) |
 | UK-wide comparable deprivation | Indices differ by nation and year | Within-nation deciles; comparability warnings |
 | Addressable properties and streets in Northern Ireland | UPRN/USRN are GB products; Pointer (LPS) is not open | Profiles state the gap, never zeros; verify Pointer's licence before any NI identifier work (backlog) |
+| Flood extents outside England | RoFRS is an EA (England) product | NRW, SEPA and DfI Rivers onboard as licences and routes verify (B84); profiles state the gap |
+| Care registers outside England | CQC registers England | CIW, Care Inspectorate and RQIA onboard as licences and files verify (B83); profiles state the gap |
 | PPFI for Northern Ireland (v2) | Unconfirmed | Gate in Stage 2; NI-native indicator set as fallback |
 | Food import entry-point dependency by commodity | Published for food groups only (UKFSR 3_2_2a/b, S03); DfT records no commodity for unitised traffic (S23) | Risk Explorer and Scenario B show UKFSR's published shares; DfT tonnage shown as all-cargo context; HMRC port data only if verified (S28) |
 | Climate/agricultural risk indicators | No authoritative per-commodity or sub-national index identified | FAO water stress by country (S30, John's choice, 25 Oct 2026), labelled national; no invented scores |
@@ -709,6 +729,8 @@ OS Downloads API `https://api.os.uk/downloads/v1/products/LIDS/downloads` (OGL v
 - Port locations (where DfT gives none): EMODnet Human Activities, Main ports (Eurofish, Cogea), CC BY 4.0.
 - Road corridors: Contains OS data © Crown copyright and database right 2026 (OS Open Roads). Northern Ireland: © OpenStreetMap contributors (ODbL), with a link to https://www.openstreetmap.org/copyright.
 - Scotland's Data Zone centroids (Scenario Lab): Copyright Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024 (the record's own statement).
+- Flood exposure: © Environment Agency copyright and/or database right 2026. All rights reserved (RoFRS).
+- Care homes: Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0.
 - Identifier counts (UPRN, USRN): Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026 (OS Open ID policy; exact wording to confirm against the products' copyright files at the first fetch, G20).
 - Railway lines (Northern Ireland): Contains public sector information licensed under the Open Government Licence v3.0. Source: Translink (NI Railways), OpenDataNI.
 - Basemap © Esri and its data providers (rendered by the SDK).

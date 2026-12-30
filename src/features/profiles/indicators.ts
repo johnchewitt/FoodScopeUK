@@ -6,6 +6,8 @@
 import { formatCount, formatKm, formatPopulation } from "@/analysis/format";
 import type { Beyond, Concentration } from "@/analysis/profile";
 import { STORE_LAYER_LABELS } from "@/analysis/retail";
+import type { EstablishmentsCare } from "@/types/generated/establishments-care";
+import type { HazardFloodExposure } from "@/types/generated/hazard-flood-exposure";
 import type { IdentifiersCouncilCounts } from "@/types/generated/identifiers-council-counts";
 import type { Indicator } from "@/types/indicator";
 import type { CouncilRow } from "./model";
@@ -417,6 +419,43 @@ export function usrnsIndicator(
     coverage: area(c),
     method:
       "Unique Street Reference Numbers (OS Open USRN) counted in the council where a point on the street's line falls (EPSG:27700). Streets, footpaths and tracks as the highway authorities record them. Great Britain product: Northern Ireland's Pointer is not open data.",
+    scope: "local",
+  };
+}
+
+/** Release 2, Stage 11: CQC care homes (S44) and EA flood exposure (S43) — England only. */
+export function careHomesIndicator(c: CouncilRow, doc: EstablishmentsCare, homes: number): Indicator<number> {
+  return {
+    id: "profile.care_homes",
+    label: "Registered care homes (CQC)",
+    value: homes,
+    unit: "care homes",
+    provenance: "derived",
+    sourceIds: ["S44"],
+    referencePeriod: `CQC care directory, edition ${doc.edition}`,
+    coverage: area(c),
+    method:
+      "Active care homes on the CQC register, located by the directory's own coordinates and assigned to the council point-in-polygon (EPSG:27700). A register fact, not occupancy. England only: the other nations' registers are not yet onboarded.",
+    scope: "local",
+  };
+}
+
+export function floodResidentsIndicator(
+  c: CouncilRow,
+  doc: HazardFloodExposure,
+  population: number,
+  areas: number,
+): Indicator<number> {
+  return {
+    id: "profile.flood_residents",
+    label: "Residents in flood-risk areas (RoFRS)",
+    value: population,
+    unit: "residents",
+    provenance: "derived",
+    sourceIds: ["S43", "S15", "S18"],
+    referencePeriod: `${doc.product}; Census 2021 small areas`,
+    coverage: area(c),
+    method: `Census residents of the ${areas} small areas whose population-weighted centroid falls in a Risk of Flooding from Rivers and Sea extent of any band (the centroid stands for the area, as the Scenario Lab's distances do). Estimated exposure to the published extents — not a property-level or depth assessment, and never a forecast. England only.`,
     scope: "local",
   };
 }

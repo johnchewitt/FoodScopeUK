@@ -1,0 +1,79 @@
+# Stage 11 — Hazard and care data (Release 2)
+
+Built 29 December 2026 on `stage/11-hazard-care`, per John's Release 2 plan (stage 10 in the
+plan's own numbering) and ADR-0029. **Process note:** John, as gate owner, directed this stage
+to start before Stage 10's data gate (G20) had cleared, with a review of both stages to follow
+before Stage 12; the Stage 10 data branch (`data/identifiers-2026-12-29`) was pushed first and
+its Actions fetch was running while this stage was built.
+
+## What was built
+
+**Pipeline**
+
+- `config/hazard_sources.json` + `sources/ea_flood.py`: the EA sources (RoFRS S43 enabled;
+  Flood Zones S42 disabled until RoFRS is through end to end) with pages, licences and CRS
+  recorded now and download routes recorded **only once confirmed** — the DSP serves spatial
+  data through "download by area of interest", not a stable URL, so `fetch-hazards` refuses to
+  run while a route is unverified, naming gate G22. Nothing is guessed. Once a route is
+  recorded: download, sha256, layers/fields recorded as found; files over 80 MB are not
+  committed (the derived outputs are, with `build-hazards --extent-file` for same-run
+  processing).
+- `hazards.py` (`build-hazards`): per English council, the small areas and Census residents
+  whose population-weighted centroid falls in a RoFRS extent of each band — most severe wins,
+  multi-band counted once, border artefacts (non-English centroids) counted and excluded. The
+  small areas come from the published scenario family (S15–S18), so the step is fully offline.
+  Publishes the `hazard` family with provenance and a QA report.
+- `establishments.py` (`build-establishments`): CQC care directory by the **provided-file**
+  route (the monthly URL is dated; S38 precedent) — columns found from candidates and recorded;
+  care homes located by the directory's own coordinates, point-in-polygon on the BFE boundaries
+  (ADR-0020); rows without coordinates are rejects with reasons. Publishes the `establishments`
+  family: care homes and registered beds per English council — register facts, not occupancy.
+- Workflow: `SET: hazards` runs `fetch-hazards`; schemas `hazard-flood-exposure` and
+  `establishments-care`; catalogue S42–S44 (`to_verify`); manifest republished (the catalogue
+  now carries S39–S44).
+
+**App**: two profile cards — "Registered care homes (CQC)" (beds in the detail) and "Residents
+in flood-risk areas (RoFRS)" ("estimated exposure", centroid-in-extent stated in the method) —
+manifest-gated like Stage 10's: until the families publish they say the refresh has not run;
+Scottish, Welsh and NI councils state the England-only coverage, never zeros (P11).
+
+**Docs**: S42–S44 (🟡), gaps and attribution rows, gate G22, ADR-0029, roadmap v1.1, backlog
+B82–B85, maintenance cadences, CLAUDE.md.
+
+## Deviations from the stage prompt, and why
+
+- **No Risk Explorer flood map layer yet** (B82). A national extent overlay's size is unknown
+  until the first fetch, and a shading layer needs `selectMapShadesAreas` and a colour per
+  basemap style (ADR-0022). Decided on evidence, not guessed — the exposure figures ship now.
+- **England first** (B83, B84): NRW/SEPA/DfI extents and CIW/Care Inspectorate/RQIA registers
+  wait on licence and route verification; the cards state the gaps.
+- **No UPRN-in-extent counts** (B85): UPRN coordinates are never committed (ADR-0028), so the
+  extent intersection needs a combined online step — designed with Scenario E, not improvised.
+
+## Commands run and results
+
+- `cd pipeline && uv run pytest` — **165 passed** (12 new: the G22 refusal and the shipped
+  config's honesty about it; synthetic fetch with schema recording and incremental rerun;
+  exposure build with band precedence, multi-band and border accounting, unknown-band
+  rejection, deterministic rerun; care-directory column finding, rejects accounting, and a
+  real-boundary build putting two Westminster homes and one Manchester home in the right
+  councils with a sea point unlocated).
+- `npm run typecheck`, `npm run lint`, component tests (3 new: unpublished/published/England-only
+  card states), `npm run gen:types`, `npm run build` — pass (final run logs in the PR).
+
+## What was NOT verified, and why
+
+- **No real EA or CQC data has flowed.** Gate G22 (the EA download route) is open — the shipped
+  config says so and the fetch refuses to run. No real RoFRS field names, sizes or totals; the
+  band-field candidates (`prob_4band`, …) and CQC column candidates are recorded expectations
+  that the code confirms or loudly rejects at first contact. The coastal/inland recount happens
+  on the first hazards run before anything merges.
+- The CQC attribution and column names are confirmed when the first provided edition arrives.
+- E2E not run in this sandbox; the new UI is component-tested (live checks remain B48).
+- Stage 10's G20 was still open when this stage was built (John's direction, above).
+
+## Open questions
+
+- G22: who confirms the DSP route — a session with browser access can do it and record the URL.
+- B78 evidence (extract sizes) arrives with the Stage 10 data branch now running.
+- The first CQC edition needs a person to download the monthly file (maintenance §1).

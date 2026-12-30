@@ -1,0 +1,44 @@
+{
+  "comment": "EA flood extent sources (Release 2, Stage 11; ADR-0029). downloadUrl is filled only once the Defra Data Services Platform route is confirmed (gate G22): the DSP serves spatial data through 'download by area of interest', not a stable static URL, so nothing here is guessed. fetch-hazards refuses to run while an enabled entry has no verified downloadUrl, naming this file and G22.",
+  "sources": [
+    {
+      "id": "ea.rofrs",
+      "sourceId": "S43",
+      "title": "Risk of Flooding from Rivers and Sea (RoFRS)",
+      "page": "https://www.data.gov.uk/dataset/943d2bbb-aa08-45d1-96cb-42556cd01d94/risk-of-flooding-from-rivers-and-sea2",
+      "licence": "Open Government Licence v3.0",
+      "crs": "EPSG:27700",
+      "bandFieldCandidates": ["prob_4band", "risk_band", "risk"],
+      "downloadUrl": null,
+      "format": null,
+      "enabled": true,
+      "note": "G22: confirm the national spatial download route and format on the Defra Data Services Platform before the first fetch"
+    },
+    {
+      "id": "ea.flood_zone_3",
+      "sourceId": "S42",
+      "title": "Flood Map for Planning (Rivers and Sea) - Flood Zone 3",
+      "page": "https://environment.data.gov.uk/dataset/04532375-a198-476e-985e-0579a0a11b47",
+      "licence": "Open Government Licence v3.0",
+      "crs": "EPSG:27700",
+      "bandFieldCandidates": [],
+      "downloadUrl": null,
+      "format": null,
+      "enabled": false,
+      "note": "G22; disabled until RoFRS is through end to end (RoFRS carries the risk bands the exposure summary uses)"
+    },
+    {
+      "id": "ea.flood_zone_2",
+      "sourceId": "S42",
+      "title": "Flood Map for Planning (Rivers and Sea) - Flood Zone 2",
+      "page": null,
+      "licence": "Open Government Licence v3.0",
+      "crs": "EPSG:27700",
+      "bandFieldCandidates": [],
+      "downloadUrl": null,
+      "format": null,
+      "enabled": false,
+      "note": "G22; page id to record when confirmed on the DSP"
+    }
+  ]
+}

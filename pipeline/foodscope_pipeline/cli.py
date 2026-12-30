@@ -112,6 +112,22 @@ def main(argv: list[str] | None = None) -> int:
     bid.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json (the council list)")
     bid.add_argument("--out", default=None, help="output root (default: public/data)")
 
+    fh = sub.add_parser("fetch-hazards", help="ONLINE: only on GitHub Actions — download the verified EA flood extent sources (config/hazard_sources.json; refuses to run while a route is unverified, gate G22) into pipeline/raw/ea/<snapshot>/ (ADR-0029)")
+    fh.add_argument("--snapshot", default=None, help="snapshot id YYYY-MM-DD (default: today, UTC)")
+
+    bh = sub.add_parser("build-hazards", help="OFFLINE: EA flood extents + published small-area centroids → <out>/snapshots/<snapshot>/hazard/ + reports/hazards-qa-<snapshot>.json")
+    bh.add_argument("--snapshot", required=True, help="raw ea snapshot YYYY-MM-DD")
+    bh.add_argument("--scenario-snapshot", required=True, help="scenario family snapshot holding closure-gb.json (the small areas)")
+    bh.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json")
+    bh.add_argument("--extent-file", default=None, help="path of an extents file too large to commit (online-step processing, ADR-0029)")
+    bh.add_argument("--out", default=None, help="output root (default: public/data)")
+
+    be = sub.add_parser("build-establishments", help="OFFLINE: CQC care directory (provided file) → care homes and beds per council: <out>/snapshots/<snapshot>/establishments/ + reports/establishments-qa-<snapshot>.json")
+    be.add_argument("--snapshot", required=True, help="output snapshot YYYY-MM-DD")
+    be.add_argument("--edition", required=True, help="pipeline/raw/cqc-provided/<edition>/ holding the care directory CSV")
+    be.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json")
+    be.add_argument("--out", default=None, help="output root (default: public/data)")
+
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -246,6 +262,60 @@ def main(argv: list[str] | None = None) -> int:
             logging.error("build-identifiers failed: %s", exc)
             return 1
         print(f"wrote {len(written)} files for identifiers snapshot {args.snapshot}")
+        return 0
+
+    if args.command == "fetch-hazards":
+        from foodscope_pipeline.sources.ea_flood import fetch_hazards
+        from foodscope_pipeline.sources.ons_files import OnsFetchError
+
+        snapshot = args.snapshot or _today()
+        _annotate_warnings("foodscope_pipeline.sources.ea_flood")
+        try:
+            folder = fetch_hazards(snapshot, RAW, CONFIG / "hazard_sources.json")
+        except (OnsFetchError, OSError) as exc:
+            logging.error("fetch-hazards failed: %s", exc)
+            _annotate_error("fetch-hazards failed", exc)
+            return 1
+        print(f"cached the EA flood extents in {folder}")
+        return 0
+
+    if args.command == "build-hazards":
+        from foodscope_pipeline.hazards import HazardsInputs, build_hazards
+
+        out = Path(args.out) if args.out else DATA_DIR
+        try:
+            written = build_hazards(
+                args.snapshot,
+                HazardsInputs(
+                    raw_folder=RAW / "ea" / args.snapshot,
+                    scenario_dir=DATA_DIR / "snapshots" / args.scenario_snapshot / "scenario",
+                    lad_indicators=DATA_DIR / "snapshots" / args.local_snapshot / "local" / "lad-indicators.json",
+                    extent_file=Path(args.extent_file) if args.extent_file else None,
+                ),
+                out, REPORTS, SCHEMAS)
+        except Exception as exc:  # noqa: BLE001 (report any input problem and fail the step)
+            logging.error("build-hazards failed: %s", exc)
+            return 1
+        print(f"wrote {len(written)} files for hazard snapshot {args.snapshot}")
+        return 0
+
+    if args.command == "build-establishments":
+        from foodscope_pipeline.establishments import EstablishmentsInputs, build_establishments
+
+        out = Path(args.out) if args.out else DATA_DIR
+        try:
+            written = build_establishments(
+                args.snapshot,
+                EstablishmentsInputs(
+                    provided_dir=RAW / "cqc-provided" / args.edition,
+                    bfe_dir=RAW / "ons-lad-boundaries" / "may-2025-uk-bfe-v2",
+                    lad_indicators=DATA_DIR / "snapshots" / args.local_snapshot / "local" / "lad-indicators.json",
+                ),
+                out, REPORTS, SCHEMAS)
+        except Exception as exc:  # noqa: BLE001 (report any input problem and fail the step)
+            logging.error("build-establishments failed: %s", exc)
+            return 1
+        print(f"wrote {len(written)} files for establishments snapshot {args.snapshot}")
         return 0
 
     if args.command == "build-trade":

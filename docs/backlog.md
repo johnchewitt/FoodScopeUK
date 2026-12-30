@@ -85,3 +85,7 @@ Ideas and follow-ups that are outside the current stage's scope. Move an item in
 | B79 | OS Open Linked Identifiers (S41): process the UPRN↔USRN relationships for the stage that consumes them (council uploads, street analysis); listing already cached | ADR-0028 | 12–13 |
 | B80 | CompareDialog rows for UPRN/USRN counts (GB-only comparability marking); the profile cards shipped in Stage 10 | Stage 10 | 11 |
 | B81 | Old Release 2 outline items moved to backlog on redefinition (29 Dec 2026): national access layers, RK-05 weights, Scenarios B/C (spec §5.7), SS-07 overlays, Ask FOODSCOPE, 3D globe, deep profiles for all councils, authority-type benchmarking | Roadmap §12 | 14 (Release 3) |
+| B82 | Risk Explorer flood extent map layer: decide the display route (national simplified file vs per-council on demand) on measured extent sizes from the first hazards run; needs selectMapShadesAreas wiring and a colour per basemap style (ADR-0022) | Stage 11, ADR-0029 | 12 |
+| B83 | Care registers outside England: verify CIW, Care Inspectorate (Scotland) and RQIA licences and files, then extend build-establishments | Stage 11 | 12–13 |
+| B84 | Flood extents outside England: verify NRW, SEPA and DfI Rivers licences and download routes, then extend hazard_sources.json | Stage 11 | 12–13 |
+| B85 | UPRN-in-extent counts for Scenario E: needs the UPRN file and the extents in the same online step (coordinates are never committed, ADR-0028); design the combined Actions run | ADR-0028/0029 | 12 |
