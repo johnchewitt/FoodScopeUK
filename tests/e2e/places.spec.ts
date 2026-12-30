@@ -128,11 +128,11 @@ test("every key figure can be reached with a mouse at 1366 px", async ({ page })
   await expect(last).toContainText("3 figures", { timeout: 30_000 });
   const more = page.getByRole("button", { name: "More key figures" });
   await expect(more).toBeVisible();
-  for (let i = 0; i < 4 && (await more.isVisible()); i++) {
-    await more.click();
-    await page.waitForTimeout(700); // smooth scroll
-  }
-  await expect(more).toBeHidden();
+  // The button goes once the last card shows, perhaps between the check and the click on a slow runner.
+  await expect(async () => {
+    if (await more.isVisible()) await more.click({ timeout: 1_000 });
+    await expect(more).toBeHidden({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Previous key figures" })).toBeVisible();
   await expect(page.locator(".kpi-strip")).toBeFocused();
   const [card, panel] = await Promise.all([
