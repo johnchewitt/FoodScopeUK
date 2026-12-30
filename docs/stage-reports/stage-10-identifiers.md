@@ -79,4 +79,16 @@ CLAUDE.md stage line and commands; backlog B76–B81.
 
 ## Addendum — review of 30 December 2026
 
-The first fetch (29 Dec 2026) recorded the OS listings, then stopped at a byte order mark in the UPRN file (fixed in PR #30). No counts exist yet and gate G20 is still open. "Addressable properties" is now "Addressable locations": a UPRN also identifies things that are not properties. See `docs/reviews/2026-12-30-review-stages-9-11.md`.
+The first fetch (29 Dec 2026) recorded the OS listings, then stopped at a byte order mark in the UPRN file (fixed in PR #30). A second fetch on 30 December (`data/identifiers-2026-12-30`) succeeded: see below. "Addressable properties" is now "Addressable locations": a UPRN also identifies things that are not properties. See `docs/reviews/2026-12-30-review-stages-9-11.md`.
+
+## Data published, 30 December 2026 (gate G20 cleared)
+
+- **Fetch:** 11 minutes on GitHub Actions, against a 90-minute limit. December 2026 editions: 41,756,118 UPRNs (902 in no council) and 1,773,769 USRNs (12 in no council). No identifier is repeated.
+- **Independent recount** (`pipeline/scripts/recount_identifiers.py`, no pipeline code, both files downloaded again): UPRN counts equal in Great Yarmouth (65,613), Manchester (364,013), Glasgow City (505,097) and Cardiff (233,221). USRN counts lie within the least and most they can be in all four.
+- **The build now refuses** counts whose recount failed, or was made on another edition or other counts.
+- **Figures name the edition** Ordnance Survey gives (December 2026), not the date they were fetched. The UPRN file was extracted by OS on 6 November 2026.
+- **Attribution** confirmed from the licence file in each download (`source-licences.json`); the statement about Scottish Local Government was missing and has been added.
+- **Extract sizes** (evidence for ADR-0028 and B78): 280,537,894 bytes for all councils, gzipped; the largest is Birmingham, 3,865,503 bytes.
+- **A failed run cannot be repaired with GitHub's "Re-run":** it runs the old commit. Push a new `data/**` branch from `main`.
+
+![Great Yarmouth with its UPRN and USRN counts](../reviews/2026-12-30/uprn-1920-great-yarmouth.jpg)

@@ -21,6 +21,7 @@ import csv
 import hashlib
 import json
 import logging
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,9 +31,12 @@ logger = logging.getLogger(__name__)
 
 FAMILY = "identifiers"
 OGL = "Open Government Licence v3.0"
+# The OS statement and the Scottish line are the ones in the downloads' own licence.txt files
+# (source-licences.json, gate G20); the Royal Mail and GeoPlace lines follow OS's Open ID policy.
 ATTRIBUTION = ("Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data "
                "© Royal Mail copyright and database right 2026. Contains GeoPlace data © Local "
-               "Government Information House Limited copyright and database right 2026.")
+               "Government Information House Limited copyright and database right 2026. This product "
+               "contains data created and maintained by Scottish Local Government.")
 NATIONS_COVERED = ("England", "Scotland", "Wales")
 
 
@@ -67,6 +71,31 @@ def _index_entry(index: dict, item_id: str, folder: Path) -> dict:
     raise IdentifiersBuildError(f"{folder / 'index.json'}: no entry {item_id}; run fetch-identifiers first")
 
 
+def _edition(entry: dict) -> str:
+    """The month OS puts in the file name (osopenuprn_202612_csv.zip → 2026-12)."""
+    m = re.search(r"_(\d{4})(\d{2})(?:_|\.)", entry["sourceFile"])
+    if not m:
+        raise IdentifiersBuildError(f"{entry['sourceFile']}: no edition (YYYYMM) in the file name")
+    return f"{m[1]}-{m[2]}"
+
+
+def _recount(folder: Path, entries: dict[str, dict], counts: dict[str, dict[str, int]]) -> dict | None:
+    """The independent recount (gate G20), if it was run: it must have passed, on these very counts."""
+    path = folder / "independent-recount.json"
+    if not path.is_file():
+        return None
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if doc["problems"]:
+        raise IdentifiersBuildError(f"{path.name}: the independent recount failed: {doc['problems']}")
+    for key, entry in entries.items():
+        if doc[f"{key}File"]["md5"] != entry["sourceMd5"]:
+            raise IdentifiersBuildError(f"{path.name}: recounted another edition of {key.upper()}; run it again")
+        for code, row in doc["councils"].items():
+            if row[key]["pipeline"] != counts[key].get(code):
+                raise IdentifiersBuildError(f"{path.name}: {code} {key.upper()} changed since the recount")
+    return doc["councils"]
+
+
 def _compact(obj: object) -> str:
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=False, sort_keys=True)
 
@@ -82,8 +111,13 @@ def build_identifiers(snapshot: str, inputs: IdentifiersInputs, out_root: Path, 
     uprn_entry = _index_entry(index, "os.uprn_council_counts", folder)
     usrn_entry = _index_entry(index, "os.usrn_council_counts", folder)
     uprn_schema = json.loads((folder / "uprn-schema.json").read_text(encoding="utf-8"))
+    usrn_schema = json.loads((folder / "usrn-schema.json").read_text(encoding="utf-8"))
+    streets = usrn_schema["layers"][usrn_schema["usrnLayer"]]["features"]
     uprn = _read_counts(folder / "uprn-council-counts.csv")
     usrn = _read_counts(folder / "usrn-council-counts.csv")
+
+    recount = _recount(folder, {"uprn": uprn_entry, "usrn": usrn_entry}, {"uprn": uprn, "usrn": usrn})
+    editions = {"uprns": _edition(uprn_entry), "usrns": _edition(usrn_entry)}
 
     lad = json.loads(inputs.lad_indicators.read_text(encoding="utf-8"))
     councils = lad["councils"]
@@ -106,14 +140,21 @@ def build_identifiers(snapshot: str, inputs: IdentifiersInputs, out_root: Path, 
             f"UPRN accounting does not reconcile: {assigned} assigned + {uprn_schema['unassigned']} "
             f"unassigned != {uprn_schema['rows']} rows")
 
+    streets_assigned = sum(r["usrns"] for r in rows)
+    if streets_assigned > streets:
+        raise IdentifiersBuildError(f"USRN accounting: {streets_assigned} assigned of {streets} streets")
+
     doc = {
         "schemaVersion": 1,
         "snapshot": snapshot,
+        "editions": editions,
         "totals": {
             "uprns": uprn_schema["rows"],
             "uprnsAssigned": assigned,
             "uprnsUnassigned": uprn_schema["unassigned"],
-            "usrnsAssigned": sum(r["usrns"] for r in rows),
+            "usrns": streets,
+            "usrnsAssigned": streets_assigned,
+            "usrnsUnassigned": streets - streets_assigned,
         },
         "councils": rows,
         "notCovered": {
@@ -141,7 +182,7 @@ def build_identifiers(snapshot: str, inputs: IdentifiersInputs, out_root: Path, 
         "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         "bytes": len(text.encode("utf-8")),
         "sourceIds": ["S39", "S40"],
-        "referencePeriod": f"OS Open UPRN and OS Open USRN editions retrieved {uprn_entry['retrievedAt'][:10]}",
+        "referencePeriod": f"OS Open UPRN {editions['uprns']} edition; OS Open USRN {editions['usrns']} edition",
         "coverage": ("Great Britain: the 350 English, Scottish and Welsh councils. Northern Ireland's "
                      "11 councils are listed as not covered (Pointer is not an open product)."),
         "provenance": "derived",
@@ -184,7 +225,7 @@ def build_identifiers(snapshot: str, inputs: IdentifiersInputs, out_root: Path, 
         "byNation": dict(sorted(nations.items())),
         "unassignedShare": round(uprn_schema["unassigned"] / uprn_schema["rows"], 6),
         "notCovered": not_covered,
-        "spotChecks": "Gate G20: recount three councils (one per GB nation) independently from the raw file",
+        "independentRecount": recount if recount is not None else "not run (gate G20)",
     }
     report = reports_dir / f"identifiers-qa-{snapshot}.json"
     report.write_text(json.dumps(qa, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

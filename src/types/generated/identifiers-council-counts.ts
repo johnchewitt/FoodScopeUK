@@ -6,6 +6,13 @@
 export interface IdentifiersCouncilCounts {
   schemaVersion: 1;
   snapshot: string;
+  /**
+   * The month (YYYY-MM) Ordnance Survey gives each edition in its file name.
+   */
+  editions: {
+    uprns: string;
+    usrns: string;
+  };
   totals: {
     /**
      * Rows in the OS Open UPRN edition (assigned + unassigned).
@@ -16,7 +23,15 @@ export interface IdentifiersCouncilCounts {
      * Points in no council polygon (at sea, outside the boundary edition); never redistributed.
      */
     uprnsUnassigned: number;
+    /**
+     * Streets in the OS Open USRN edition (assigned + unassigned).
+     */
+    usrns: number;
     usrnsAssigned: number;
+    /**
+     * Streets whose point falls in no council polygon; never redistributed.
+     */
+    usrnsUnassigned: number;
   };
   /**
    * @minItems 1

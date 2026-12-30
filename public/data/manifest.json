@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:19:00Z",
+  "generatedAt": "2026-12-30T17:59:14Z",
   "generator": "foodscope-pipeline 0.1.0",
   "snapshotId": "2026-12-30",
   "snapshots": {
     "areas": "2026-10-25",
     "context": "2026-10-26",
     "establishments": "2026-12-30",
+    "identifiers": "2026-12-30",
     "local": "2026-10-24",
     "register": "2026-10-24",
     "risk": "2026-10-25",
@@ -206,6 +207,32 @@
         "source": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data (sha256 80fdc6e85c4a…)",
         "retrievedAt": "2026-12-30T12:19:00Z",
         "notes": "Register facts, not occupancy. A home registered by two providers counts once; dormant homes are included. 4 homes have no usable location in the file and are in no council's figure."
+      }
+    },
+    {
+      "id": "identifiers.council_counts",
+      "title": "Addressable locations (UPRN) and streets (USRN) per council (OS Open Identifiers, GB)",
+      "role": "statistical",
+      "path": "snapshots/2026-12-30/identifiers/council-identifier-counts.json",
+      "format": "json",
+      "schemaId": "identifiers-council-counts",
+      "sha256": "fc38ad88b9038f5b0fc6dbfda32dc9ff53aaec29f29d17464c24c144b1ded495",
+      "bytes": 17490,
+      "sourceIds": [
+        "S39",
+        "S40"
+      ],
+      "referencePeriod": "OS Open UPRN 2026-12 edition; OS Open USRN 2026-12 edition",
+      "coverage": "Great Britain: the 350 English, Scottish and Welsh councils. Northern Ireland's 11 councils are listed as not covered (Pointer is not an open product).",
+      "provenance": "derived",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. This product contains data created and maintained by Scottish Local Government.",
+      "expectedCadence": "quarterly",
+      "retrieval": {
+        "method": "Read offline from the derived counts the online step committed (fetch-identifiers, GitHub Actions): point-in-polygon on the full-resolution BFE council boundaries in EPSG:27700, the edition that assigns stores (ADR-0020).",
+        "source": "https://api.os.uk/downloads/v1/products/OpenUPRN/downloads?area=GB&format=CSV&redirect (source md5 3289e7fdc073c99eaf8681d63e17e8c7, counts sha256 be95f3ec36d9…); https://api.os.uk/downloads/v1/products/OpenUSRN/downloads?area=GB&format=GeoPackage&redirect (source md5 fea54c72068a4fca659442b02130dee6, counts sha256 f2cf420ab98d…)",
+        "retrievedAt": "2026-12-30T17:59:14Z",
+        "notes": "A UPRN is counted in the council whose polygon contains its point; a USRN where a point on its line falls. Points in no council (at sea, outside the boundary edition) are counted as unassigned, never redistributed. Counts are of identifiers, not dwellings or households."
       }
     },
     {
@@ -1359,8 +1386,8 @@
       "publisher": "Ordnance Survey",
       "url": "https://api.os.uk/downloads/v1/products/OpenUPRN/downloads",
       "licence": "Open Government Licence v3.0",
-      "status": "to_verify",
-      "notes": "Every addressable location in Great Britain as a point with its Unique Property Reference Number (about 40 million; CSV, hundreds of MB zipped), allocated by local authorities through GeoPlace (England and Wales) and the Improvement Service (Scotland). Processed on GitHub Actions (ADR-0028): counts per council by point-in-polygon on the BFE boundaries; the file itself is never committed. Counts are of identifiers, not dwellings. Northern Ireland's Pointer is not an open product. Contains OS, Royal Mail and GeoPlace data (OS Open ID policy attribution)."
+      "status": "verified",
+      "notes": "Every addressable location in Great Britain as a point with its Unique Property Reference Number (41,756,118 in the December 2026 edition; CSV, 621 MB zipped), allocated by local authorities through GeoPlace (England and Wales) and the Improvement Service (Scotland). Processed on GitHub Actions (ADR-0028): counts per council by point-in-polygon on the BFE boundaries; the file itself is never committed. Counts are of identifiers, not dwellings. Northern Ireland's Pointer is not an open product. Contains OS, Royal Mail and GeoPlace data (OS Open ID policy attribution)."
     },
     {
       "id": "S40",
@@ -1368,8 +1395,8 @@
       "publisher": "Ordnance Survey",
       "url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads",
       "licence": "Open Government Licence v3.0",
-      "status": "to_verify",
-      "notes": "Every street in Great Britain with its Unique Street Reference Number and a simplified line geometry (about 1.6 million; GeoPackage, about 216 MB), allocated by highway authorities under statutory duty. Processed on GitHub Actions (ADR-0028): streets per council by a point on each line against the BFE boundaries; the file itself is never committed. Contains OS data (c) Crown copyright and database right."
+      "status": "verified",
+      "notes": "Every street in Great Britain with its Unique Street Reference Number and a simplified line geometry (1,773,769 in the December 2026 edition; GeoPackage, 297 MB zipped), allocated by highway authorities under statutory duty. Processed on GitHub Actions (ADR-0028): streets per council by a point on each line against the BFE boundaries; the file itself is never committed. Contains OS data © Crown copyright and database right. Contains data created and maintained by Scottish Local Government."
     },
     {
       "id": "S41",

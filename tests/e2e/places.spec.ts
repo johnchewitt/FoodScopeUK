@@ -39,6 +39,20 @@ test("Great Yarmouth: the district's own care homes and beds", async ({ page }) 
   await expect.poll(() => viewData(page, "accessCounty"), { timeout: 20_000 }).toBe("0");
 });
 
+test("addressable locations and streets: real OS counts, and Northern Ireland's gap stated", async ({
+  page,
+}) => {
+  await page.goto("./?m=profiles&lad=E07000145");
+  const uprn = kpis(page).getByRole("article", { name: "Addressable locations (UPRN)" });
+  await expect(uprn).toContainText("65,613", { timeout: 30_000 });
+  await expect(uprn).toContainText("OS Open UPRN · Dec 2026");
+  await expect(kpis(page).getByRole("article", { name: "Streets (USRN)" })).toContainText("3,408");
+  await expect(places(page)).toContainText("Not all are homes or buildings.");
+  await page.goto("./?m=profiles&lad=N09000003");
+  await expect(places(page)).toContainText("Pointer, is not open data", { timeout: 30_000 });
+  await expect(uprn).toHaveCount(0);
+});
+
 test("only CQC's weekly directory: the county's care homes, its outline on the map, and the whole county in view", async ({
   page,
 }) => {
@@ -125,7 +139,7 @@ test("every key figure can be reached with a mouse at 1366 px", async ({ page })
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("./?m=profiles&lad=E08000003");
   const last = kpis(page).getByRole("article", { name: "Not published yet" });
-  await expect(last).toContainText("3 figures", { timeout: 30_000 });
+  await expect(last).toContainText("1 figure", { timeout: 30_000 });
   const more = page.getByRole("button", { name: "More key figures" });
   await expect(more).toBeVisible();
   // The button goes once the last card shows, perhaps between the check and the click on a slow runner.

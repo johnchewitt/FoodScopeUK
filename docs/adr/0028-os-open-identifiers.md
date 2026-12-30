@@ -56,7 +56,7 @@ Three constraints shape the design:
 
 ## Consequences
 
-- The first `data/**` branch with `SET: identifiers` clears gate G20: it records the real
+- *(Cleared 30 Dec 2026; results in the Stage 10 report.)* The first `data/**` branch with `SET: identifiers` clears gate G20: it records the real
   headers, totals and checksums, and three councils (one per GB nation) are recounted
   independently from the raw file before the counts merge.
 - A count of UPRNs is a count of addressable location identifiers — not dwellings, households or

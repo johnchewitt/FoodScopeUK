@@ -257,8 +257,8 @@
     "publisher": "Ordnance Survey",
     "url": "https://api.os.uk/downloads/v1/products/OpenUPRN/downloads",
     "licence": "Open Government Licence v3.0",
-    "status": "to_verify",
-    "notes": "Every addressable location in Great Britain as a point with its Unique Property Reference Number (about 40 million; CSV, hundreds of MB zipped), allocated by local authorities through GeoPlace (England and Wales) and the Improvement Service (Scotland). Processed on GitHub Actions (ADR-0028): counts per council by point-in-polygon on the BFE boundaries; the file itself is never committed. Counts are of identifiers, not dwellings. Northern Ireland's Pointer is not an open product. Contains OS, Royal Mail and GeoPlace data (OS Open ID policy attribution)."
+    "status": "verified",
+    "notes": "Every addressable location in Great Britain as a point with its Unique Property Reference Number (41,756,118 in the December 2026 edition; CSV, 621 MB zipped), allocated by local authorities through GeoPlace (England and Wales) and the Improvement Service (Scotland). Processed on GitHub Actions (ADR-0028): counts per council by point-in-polygon on the BFE boundaries; the file itself is never committed. Counts are of identifiers, not dwellings. Northern Ireland's Pointer is not an open product. Contains OS, Royal Mail and GeoPlace data (OS Open ID policy attribution)."
   },
   {
     "id": "S40",
@@ -266,8 +266,8 @@
     "publisher": "Ordnance Survey",
     "url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads",
     "licence": "Open Government Licence v3.0",
-    "status": "to_verify",
-    "notes": "Every street in Great Britain with its Unique Street Reference Number and a simplified line geometry (about 1.6 million; GeoPackage, about 216 MB), allocated by highway authorities under statutory duty. Processed on GitHub Actions (ADR-0028): streets per council by a point on each line against the BFE boundaries; the file itself is never committed. Contains OS data (c) Crown copyright and database right."
+    "status": "verified",
+    "notes": "Every street in Great Britain with its Unique Street Reference Number and a simplified line geometry (1,773,769 in the December 2026 edition; GeoPackage, 297 MB zipped), allocated by highway authorities under statutory duty. Processed on GitHub Actions (ADR-0028): streets per council by a point on each line against the BFE boundaries; the file itself is never committed. Contains OS data © Crown copyright and database right. Contains data created and maintained by Scottish Local Government."
   },
   {
     "id": "S41",
