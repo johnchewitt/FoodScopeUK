@@ -1,0 +1,23 @@
+{
+  "fieldsUsed": {
+    "usrn": "usrn"
+  },
+  "layers": {
+    "openUSRN": {
+      "crs": "EPSG:27700",
+      "features": 1773769,
+      "fields": [
+        {
+          "name": "usrn",
+          "type": "int64"
+        },
+        {
+          "name": "street_type",
+          "type": "object"
+        }
+      ],
+      "geometryType": "Unknown"
+    }
+  },
+  "usrnLayer": "openUSRN"
+}

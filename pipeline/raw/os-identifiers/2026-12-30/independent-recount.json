@@ -1,0 +1,72 @@
+{
+  "councils": {
+    "E07000145": {
+      "name": "Great Yarmouth",
+      "uprn": {
+        "pipeline": 65613,
+        "recount": 65613
+      },
+      "usrn": {
+        "anyVertexInside": 3437,
+        "pipeline": 3408,
+        "whollyInside": 3372
+      }
+    },
+    "E08000003": {
+      "name": "Manchester",
+      "uprn": {
+        "pipeline": 364013,
+        "recount": 364013
+      },
+      "usrn": {
+        "anyVertexInside": 8561,
+        "pipeline": 8382,
+        "whollyInside": 8224
+      }
+    },
+    "S12000049": {
+      "name": "Glasgow City",
+      "uprn": {
+        "pipeline": 505097,
+        "recount": 505097
+      },
+      "usrn": {
+        "anyVertexInside": 7497,
+        "pipeline": 7355,
+        "whollyInside": 7243
+      }
+    },
+    "W06000015": {
+      "name": "Cardiff",
+      "uprn": {
+        "pipeline": 233221,
+        "recount": 233221
+      },
+      "usrn": {
+        "anyVertexInside": 5858,
+        "pipeline": 5792,
+        "whollyInside": 5721
+      }
+    }
+  },
+  "gate": "G20",
+  "method": "pipeline/scripts/recount_identifiers.py (no pipeline code)",
+  "problems": [],
+  "uprnFile": {
+    "bytes": 620560706,
+    "distinct": 41756118,
+    "file": "osopenuprn_202612_csv.zip",
+    "md5": "3289e7fdc073c99eaf8681d63e17e8c7",
+    "rows": 41756118
+  },
+  "usrnFile": {
+    "assignedByPipeline": 1773757,
+    "bytes": 297316654,
+    "distinct": 1773769,
+    "file": "osopenusrn_202612_gpkg.zip",
+    "layer": "openUSRN",
+    "md5": "fea54c72068a4fca659442b02130dee6",
+    "rows": 1773769,
+    "withoutGeometry": 0
+  }
+}
