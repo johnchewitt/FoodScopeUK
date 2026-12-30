@@ -158,6 +158,7 @@ export function formatByUnit(value: number | string | null, unit: string): strin
     case "km (straight-line)":
       return formatKm(value);
     case "stores per 10,000 residents":
+    case "care homes per 10,000 residents":
       return formatPer10k(value);
     case "stores per km²":
       return formatPerKm2(value);
@@ -172,6 +173,16 @@ export function formatByUnit(value: number | string | null, unit: string): strin
     default:
       return formatCount(value);
   }
+}
+
+/** An ISO date (YYYY-MM-DD) as "23 December 2026". */
+export function formatDay(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 export const MONTHS_SHORT = [

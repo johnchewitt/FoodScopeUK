@@ -2,85 +2,56 @@ import { formatCount } from "@/analysis/format";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { rateIndicator } from "@/features/access/indicators";
 import { describeDataError } from "@/services/data/errors";
-import {
-  beyondIndicator,
-  careHomesIndicator,
-  floodResidentsIndicator,
-  identifierRow,
-  noCarIndicator,
-  populationIndicator,
-  storesIndicator,
-  uprnsIndicator,
-  usrnsIndicator,
-} from "./indicators";
+import { beyondIndicator, noCarIndicator, populationIndicator, storesIndicator } from "./indicators";
+import { placeFigures } from "./places";
 import { useProfile, type ProfileData } from "./useProfile";
 
-const PROFILE_KPI_LABELS = [
-  "Residents",
-  "Mapped grocery stores",
-  "Supermarkets per 10,000 residents",
-  "Residents > 1 km from a supermarket (straight-line)",
-  "Households with no car or van",
-  "Addressable properties (UPRN)",
-  "Streets (USRN)",
-  "Registered care homes (CQC)",
-  "Residents in flood-risk areas (RoFRS)",
+const LABEL = {
+  residents: ["Residents", "Residents"],
+  stores: ["Mapped grocery stores", "Grocery stores"],
+  rate: ["Supermarkets per 10,000 residents", "Supermarkets"],
+  beyond: ["Residents > 1 km from a supermarket (straight-line)", "Over 1 km away"],
+  car: ["Households with no car or van", "No car or van"],
+} as const;
+
+/** Full and visible label of each card while no figures are shown. */
+const PROFILE_KPIS: readonly (readonly [string, string])[] = [
+  ...Object.values(LABEL),
+  ["Registered care homes (CQC)", "Care homes"],
 ];
 
-const NI_IDENTIFIERS_NOTE =
-  "OS open identifiers cover Great Britain; Pointer, Northern Ireland's equivalent, is not an open product";
-
-/** Stage 10: the UPRN and USRN cards, optional until the identifiers family is published. */
-function IdentifierKpis({ p }: { p: ProfileData }) {
-  const c = p.council;
-  const labels = ["Addressable properties (UPRN)", "Streets (USRN)"] as const;
-  if (!c) return null;
-  if (!p.identifiers.listed) {
-    return labels.map((label) => (
-      <KpiCard
-        key={label}
-        label={label}
-        state="empty"
-        emptyText="Data unavailable"
-        note="The OS Open Identifiers data refresh has not run yet"
-      />
-    ));
-  }
-  if (p.identifiers.error) {
-    return labels.map((label) => (
-      <KpiCard key={label} label={label} state="error" note={describeDataError(p.identifiers.error)} />
-    ));
-  }
-  const doc = p.identifiers.doc;
-  if (!doc) {
-    return labels.map((label) => <KpiCard key={label} label={label} state="loading" />);
-  }
-  const row = identifierRow(doc, c.code);
-  if (!row || row.kind === "notCovered") {
-    return labels.map((label) => (
-      <KpiCard
-        key={label}
-        label={label}
-        state="empty"
-        emptyText="Data unavailable"
-        note={row ? NI_IDENTIFIERS_NOTE : "Not in this identifiers snapshot"}
-      />
-    ));
-  }
+/**
+ * Place figures (Release 2, Stages 10 and 11). Published figures get a card each; the rest share
+ * one card that names them, so that empty cards do not push the figures there are out of view. The
+ * "Places, streets and care" section gives the reason for each.
+ */
+function PlaceKpis({ p }: { p: ProfileData }) {
+  if (!p.council) return null;
+  const figures = placeFigures(p.council, p);
+  const missing = figures.filter((f) => f.state === "unavailable");
   return (
     <>
-      <KpiCard
-        label="Addressable properties (UPRN)"
-        state="ready"
-        indicator={uprnsIndicator(c, doc, row.uprns)}
-        detail={`OS Open UPRN · snapshot ${doc.snapshot}`}
-      />
-      <KpiCard
-        label="Streets (USRN)"
-        state="ready"
-        indicator={usrnsIndicator(c, doc, row.usrns)}
-        detail={`OS Open USRN · snapshot ${doc.snapshot}`}
-      />
+      {figures.map((f) =>
+        f.state === "unavailable" ? null : (
+          <KpiCard
+            key={f.key}
+            label={f.label}
+            shortLabel={f.shortLabel}
+            state={f.state}
+            indicator={f.state === "ready" ? f.indicator : null}
+            detail={f.state === "ready" ? f.detail : undefined}
+            note={f.state === "error" ? describeDataError(f.error) : undefined}
+          />
+        ),
+      )}
+      {missing.length > 0 && (
+        <KpiCard
+          label={missing.some((f) => f.pending) ? "Not published yet" : "Not available here"}
+          state="empty"
+          emptyText={missing.length === 1 ? "1 figure" : `${missing.length} figures`}
+          note={missing.map((f) => f.shortLabel).join(", ")}
+        />
+      )}
     </>
   );
 }
@@ -89,12 +60,13 @@ function IdentifierKpis({ p }: { p: ProfileData }) {
 export function ProfileKpis() {
   const p = useProfile();
   const c = p.council;
-  if (p.status !== "ready" || !c || !p.network) {
+  if (p.status !== "ready" || !c) {
     const state = p.status === "error" ? "error" : p.status === "ready" ? "empty" : "loading";
-    return PROFILE_KPI_LABELS.map((label) => (
+    return PROFILE_KPIS.map(([label, shortLabel]) => (
       <KpiCard
         key={label}
         label={label}
+        shortLabel={shortLabel}
         state={state}
         emptyText={state === "empty" ? "No council chosen" : undefined}
         note={p.error ? describeDataError(p.error) : p.status === "ready" ? "Choose a council" : undefined}
@@ -112,15 +84,27 @@ export function ProfileKpis() {
         indicator={populationIndicator(c)}
         detail={`Mid-2025 · ${c.name}`}
       />
-      <KpiCard
-        label="Mapped grocery stores"
-        state="ready"
-        indicator={storesIndicator(c, p.network.total)}
-        detail={`${formatCount(p.network.byLayer.supermarket)} supermarkets · June 2026`}
-      />
+      {p.network ? (
+        <KpiCard
+          label={LABEL.stores[0]}
+          shortLabel={LABEL.stores[1]}
+          state="ready"
+          indicator={storesIndicator(c, p.network.total)}
+          detail={`${formatCount(p.network.byLayer.supermarket)} supermarkets · June 2026`}
+        />
+      ) : (
+        // Only this card and the small-area distances need the store file (8.5 MB).
+        <KpiCard
+          label={LABEL.stores[0]}
+          shortLabel={LABEL.stores[1]}
+          state={p.stores.error ? "error" : "loading"}
+          note={p.stores.error ? describeDataError(p.stores.error) : undefined}
+        />
+      )}
       {sup ? (
         <KpiCard
-          label="Supermarkets per 10,000 residents"
+          label={LABEL.rate[0]}
+          shortLabel={LABEL.rate[1]}
           state="ready"
           indicator={rateIndicator(
             "supermarkets",
@@ -129,149 +113,53 @@ export function ProfileKpis() {
             sup.population,
             `${c.name} (${c.nation})`,
           )}
-          detail={`${formatCount(sup.stores)} supermarkets · mid-2025 population`}
+          detail={`Per 10,000 residents · ${formatCount(sup.stores)} supermarkets`}
         />
       ) : (
-        <KpiCard label="Supermarkets per 10,000 residents" state="empty" emptyText="Data unavailable" />
+        <KpiCard
+          label={LABEL.rate[0]}
+          shortLabel={LABEL.rate[1]}
+          state="empty"
+          emptyText="Data unavailable"
+        />
       )}
       {beyond ? (
         <KpiCard
-          label="Residents > 1 km from a supermarket (straight-line)"
+          label={LABEL.beyond[0]}
+          shortLabel={LABEL.beyond[1]}
           state="ready"
           indicator={beyondIndicator(c, beyond, "supermarket")}
-          detail="Census 2021 small areas · straight-line"
+          detail="Straight-line · Census 2021 small areas"
         />
       ) : (
         <KpiCard
-          label="Residents > 1 km from a supermarket (straight-line)"
-          state={c.deep && p.deep.status === "loading" ? "loading" : "empty"}
+          label={LABEL.beyond[0]}
+          shortLabel={LABEL.beyond[1]}
+          state={
+            c.deep && (p.deep.status === "error" || p.stores.error) ? "error" : c.deep ? "loading" : "empty"
+          }
           emptyText="Data unavailable"
           note={c.deep ? undefined : "Small areas for the deep profiles only (Belfast, Manchester)"}
         />
       )}
       {car ? (
         <KpiCard
-          label="Households with no car or van"
+          label={LABEL.car[0]}
+          shortLabel={LABEL.car[1]}
           state="ready"
           indicator={noCarIndicator(c)}
           detail="Census 2021"
         />
       ) : (
         <KpiCard
-          label="Households with no car or van"
+          label={LABEL.car[0]}
+          shortLabel={LABEL.car[1]}
           state="empty"
           emptyText="Data unavailable"
           note="Scotland's census (2022) is not included"
         />
       )}
-      <IdentifierKpis p={p} />
-      <HazardCareKpis p={p} />
-    </>
-  );
-}
-
-const ENGLAND_ONLY_CARE =
-  "CQC registers England; the CIW, Care Inspectorate and RQIA registers are not yet onboarded";
-const ENGLAND_ONLY_FLOOD = "RoFRS covers England; the NRW, SEPA and DfI Rivers extents are not yet onboarded";
-
-/** Stage 11: care homes (CQC) and flood exposure (EA RoFRS), optional until published. */
-function HazardCareKpis({ p }: { p: ProfileData }) {
-  const c = p.council;
-  if (!c) return null;
-  const english = c.nation === "England";
-
-  let care;
-  if (!p.care.listed) {
-    care = (
-      <KpiCard
-        label="Registered care homes (CQC)"
-        state="empty"
-        emptyText="Data unavailable"
-        note="The care-register data refresh has not run yet"
-      />
-    );
-  } else if (p.care.error) {
-    care = (
-      <KpiCard label="Registered care homes (CQC)" state="error" note={describeDataError(p.care.error)} />
-    );
-  } else if (!p.care.doc) {
-    care = <KpiCard label="Registered care homes (CQC)" state="loading" />;
-  } else if (!english) {
-    care = (
-      <KpiCard
-        label="Registered care homes (CQC)"
-        state="empty"
-        emptyText="Data unavailable"
-        note={ENGLAND_ONLY_CARE}
-      />
-    );
-  } else {
-    const row = p.care.doc.councils.find((r) => r.code === c.code);
-    care = row ? (
-      <KpiCard
-        label="Registered care homes (CQC)"
-        state="ready"
-        indicator={careHomesIndicator(c, p.care.doc, row.careHomes)}
-        detail={`${formatCount(row.beds)} registered beds · edition ${p.care.doc.edition}`}
-      />
-    ) : (
-      <KpiCard
-        label="Registered care homes (CQC)"
-        state="empty"
-        emptyText="Data unavailable"
-        note="Not in this register edition"
-      />
-    );
-  }
-
-  let flood;
-  if (!p.flood.listed) {
-    flood = (
-      <KpiCard
-        label="Residents in flood-risk areas (RoFRS)"
-        state="empty"
-        emptyText="Data unavailable"
-        note="The flood-extent data refresh has not run yet (gate G22)"
-      />
-    );
-  } else if (p.flood.error) {
-    flood = (
-      <KpiCard
-        label="Residents in flood-risk areas (RoFRS)"
-        state="error"
-        note={describeDataError(p.flood.error)}
-      />
-    );
-  } else if (!p.flood.doc) {
-    flood = <KpiCard label="Residents in flood-risk areas (RoFRS)" state="loading" />;
-  } else if (!english) {
-    flood = (
-      <KpiCard
-        label="Residents in flood-risk areas (RoFRS)"
-        state="empty"
-        emptyText="Data unavailable"
-        note={ENGLAND_ONLY_FLOOD}
-      />
-    );
-  } else {
-    const row = p.flood.doc.councils.find((r) => r.code === c.code);
-    const bands = row ? Object.values(row.bands) : [];
-    const population = bands.reduce((sum, b) => sum + (b?.population ?? 0), 0);
-    const areas = bands.reduce((sum, b) => sum + (b?.areas ?? 0), 0);
-    flood = (
-      <KpiCard
-        label="Residents in flood-risk areas (RoFRS)"
-        state="ready"
-        indicator={floodResidentsIndicator(c, p.flood.doc, population, areas)}
-        detail={`${formatCount(areas)} small areas · centroid-in-extent · estimated exposure`}
-      />
-    );
-  }
-
-  return (
-    <>
-      {care}
-      {flood}
+      <PlaceKpis p={p} />
     </>
   );
 }

@@ -117,4 +117,23 @@ describe("prefetchStartupData", () => {
     expect(failing.calls).toEqual(["data/manifest.json", "data/manifest.json"]);
     expect(c.getQueryState(["manifest"])?.status).toBe("error");
   });
+
+  it("Local Authority Profiles: council context and care homes load beside the stores", async () => {
+    const f = stubFetch();
+    const c = client();
+    await prefetchStartupData(c, { module: "profiles", commodity: "tomatoes" });
+    expect(new Set(f.calls)).toEqual(
+      new Set([
+        "data/manifest.json",
+        "config.json",
+        "data/snapshots/2026-10-24/local/stores.geojson",
+        "data/snapshots/2026-10-24/local/lad-indicators.json",
+        "data/snapshots/2026-10-26/context/council-context.json",
+        "data/snapshots/2026-12-30/establishments/care-homes.json",
+      ]),
+    );
+    expect(
+      c.getQueryData(["dataset", "establishments.care_homes", "static-snapshot", "validated"]),
+    ).toBeDefined();
+  });
 });

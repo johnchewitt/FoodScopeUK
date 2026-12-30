@@ -56,6 +56,8 @@ const LOCAL_CAVEATS = [
   "Urban/rural: the ONS 2021 classification covers England and Wales; Northern Ireland's 2015 class is shown for small areas only; Scotland's classification is not included in this release.",
   "Car or van availability is from Census 2021 (England, Wales and Northern Ireland). Scotland's census was held in 2022 and is not included.",
   "In Northern Ireland GEOLYTIX maps ten retailers. Other grocers from the Food Standards Agency register are an optional map layer, never counted in a rate or distance.",
+  "Care homes are counted from the CQC register for England. A home registered by two providers appears twice in the register and is counted once here (same name and postcode, different provider). The register names the local authority responsible for social care, so in two-tier areas the figure is the whole county's and is labelled with the county's name. Homes for which the register names no authority are in England's total only. This edition does not record beds, and a count of homes says nothing about places, occupancy or need.",
+  "Addressable locations (UPRN) and streets (USRN) count identifiers in Great Britain, not dwellings or households. Flood exposure counts the residents of small areas whose population-weighted centroid is where the yearly chance of flooding from rivers or the sea is 0.1 % or more, in England only: it is not a property-level assessment. Until these are published, the profile says so.",
   "Local Authority Profiles: national supply context (recorded imports, UK production) is the same for every council and is labelled as national; it says nothing about a council's own supply chains. Small-area figures are published for Belfast and Manchester only in this release.",
 ];
 

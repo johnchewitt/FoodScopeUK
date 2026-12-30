@@ -10,8 +10,9 @@ enabled source has no verified `downloadUrl` — endpoints are never guessed.
 Once a URL is recorded, `fetch-hazards` downloads the file to a temporary folder, records its
 sha256 and the layers and fields actually found (`<id>-schema.json`, the S35 candidates
 pattern), and commits only the schema and the raw file when it is small enough to commit
-(`COMMIT_LIMIT_BYTES`); a larger file is processed in place by `build-hazards` logic run in the
-same online step (see cli), and only its derived outputs are committed.
+(`COMMIT_LIMIT_BYTES`). A larger file, which the national RoFRS file will be, is processed before
+the temporary folder is deleted: `derive` (hazards.derive_area_bands) finds each small area's most
+severe band and only that list is committed (`<id>-area-bands.csv`), which `build-hazards` reads.
 """
 
 from __future__ import annotations
@@ -33,6 +34,16 @@ logger = logging.getLogger(__name__)
 COMMIT_LIMIT_BYTES = 80 * 1024 * 1024
 
 Downloader = Callable[[str, Path], None]
+# Path of the vector file → the derived CSV and what was found in the file.
+Deriver = Callable[[str], tuple[bytes, dict]]
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _download(url: str, target: Path) -> None:
@@ -85,7 +96,7 @@ def _entry(item_id: str, filename: str, body: bytes, source: dict, now: datetime
 
 
 def fetch_hazards(snapshot: str, raw_root: Path, config_path: Path, download: Downloader = _download,
-                  now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Path:
+                  now: Callable[[], datetime] = lambda: datetime.now(UTC), derive: Deriver | None = None) -> Path:
     """Download each verified EA source, record schema and sha256; incremental.
 
     Raises:
@@ -119,14 +130,14 @@ def fetch_hazards(snapshot: str, raw_root: Path, config_path: Path, download: Do
     for source in sources:
         schema_id = f"{source['id']}.schema"
         data_id = f"{source['id']}.data"
-        if schema_id in done and (data_id in done or f"{source['id']}.too_large" in done):
+        if schema_id in done and (data_id in done or f"{source['id']}.area_bands" in done):
             logger.info("%s already cached", source["id"])
             continue
         with tempfile.TemporaryDirectory() as tmp:
             filename = source["downloadUrl"].rsplit("/", 1)[-1].split("?")[0] or f"{source['id']}.bin"
             target = Path(tmp) / filename
             download(source["downloadUrl"], target)
-            body = target.read_bytes()
+            size, sha256 = target.stat().st_size, _sha256(target)
             vector_path = str(target)
             if filename.lower().endswith(".zip"):
                 import zipfile
@@ -139,19 +150,25 @@ def fetch_hazards(snapshot: str, raw_root: Path, config_path: Path, download: Do
             schema = probe_vector(vector_path)
             schema_body = (json.dumps(schema, indent=2, sort_keys=True) + "\n").encode()
             record(_entry(schema_id, f"{source['id']}-schema.json", schema_body, source,
-                          now(), derived=True, sourceBytes=len(body)),
+                          now(), derived=True, sourceBytes=size),
                    schema_body, f"{source['id']}-schema.json")
-            if len(body) <= COMMIT_LIMIT_BYTES:
+            if size <= COMMIT_LIMIT_BYTES:
+                body = target.read_bytes()
                 record(_entry(data_id, filename, body, source, now()), body, filename)
             else:
-                note = {"id": f"{source['id']}.too_large", "file": filename, "bytes": len(body),
-                        "sha256": hashlib.sha256(body).hexdigest(),
-                        "note": "over COMMIT_LIMIT_BYTES: process in the online step; only derived outputs are committed (ADR-0029)",
-                        "retrievedAt": now().strftime("%Y-%m-%dT%H:%M:%SZ")}
-                index["files"] = [e for e in index["files"] if e["id"] != note["id"]] + [note]
-                index_path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
-        logger.info("%s: fetched %d bytes", source["id"], len(body))
+                if derive is None:
+                    raise OnsFetchError(f"{source['id']}: {size} bytes is over the commit limit and no "
+                                        "derivation was given; nothing usable would be kept (ADR-0029)")
+                record({"id": f"{source['id']}.too_large", "file": filename, "url": source["downloadUrl"],
+                        "sourceId": source["sourceId"], "licence": source["licence"], "bytes": size,
+                        "sha256": sha256, "note": "over COMMIT_LIMIT_BYTES: not committed, only its derivation (ADR-0029)",
+                        "retrievedAt": now().strftime("%Y-%m-%dT%H:%M:%SZ")}, None, filename)
+                derived, found = derive(vector_path)
+                name = f"{source['id']}-area-bands.csv"
+                record(_entry(f"{source['id']}.area_bands", name, derived, source, now(), derived=True,
+                              sourceBytes=size, sourceSha256=sha256, found=found), derived, name)
+        logger.info("%s: fetched %d bytes", source["id"], size)
     return folder
 
 
-__all__ = ["COMMIT_LIMIT_BYTES", "fetch_hazards", "load_sources", "probe_vector", "unverified"]
+__all__ = ["COMMIT_LIMIT_BYTES", "Deriver", "fetch_hazards", "load_sources", "probe_vector", "unverified"]

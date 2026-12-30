@@ -1,0 +1,161 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Places, streets and care in Local Authority Profiles (Release 2, Stages 10 and 11; review of 30
+ * December 2026) against the committed CQC register of 23 December 2026. The expected counts were
+ * recounted from the provided file without pipeline or app code (docs/reviews).
+ */
+
+const kpis = (page: Page) => page.getByRole("region", { name: /Local Authority Profiles key figures/ });
+const insights = (page: Page) => page.getByRole("complementary", { name: "Insights" });
+const places = (page: Page) =>
+  insights(page).locator("details", { has: page.getByRole("heading", { name: "Places, streets and care" }) });
+
+async function mapReady(page: Page) {
+  await expect(page.locator(".map-host[data-map-state]")).toHaveAttribute("data-map-state", "ready", {
+    timeout: 45_000,
+  });
+}
+const viewData = (page: Page, key: string) =>
+  page
+    .locator("arcgis-map")
+    .evaluate((el: HTMLArcgisMapElement, k) => el.view.container?.dataset[k] ?? null, key);
+const zoom = (page: Page) => page.locator("arcgis-map").evaluate((el: HTMLArcgisMapElement) => el.view.zoom);
+
+test("Great Yarmouth: the county's care homes, its outline on the map, and the whole county in view", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && !m.location().url.startsWith("https://static.arcgis.com/fonts/"))
+      errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./?m=profiles&lad=E07000145");
+  await mapReady(page);
+  const card = kpis(page).getByRole("article", { name: "Registered care homes (CQC)" });
+  await expect(card).toContainText("310", { timeout: 30_000 });
+  await expect(card).toContainText("Norfolk county");
+  await expect(places(page)).toContainText("there is no separate figure for Great Yarmouth");
+  await expect(places(page)).toContainText("Registered beds. The CQC file in use does not record them");
+
+  // Norfolk's other six districts are outlined with dots behind the selected council.
+  await expect.poll(() => viewData(page, "accessCounty"), { timeout: 20_000 }).toBe("6");
+  const styles = await page.locator("arcgis-map").evaluate((el: HTMLArcgisMapElement) => {
+    const layer = el.view.map!.layers.find((l) => l.id === "access-councils") as unknown as {
+      renderer: { uniqueValueInfos: { value: string; symbol: { outline: { style: string } } }[] };
+    };
+    return Object.fromEntries(layer.renderer.uniqueValueInfos.map((i) => [i.value, i.symbol.outline.style]));
+  });
+  expect(styles.E07000145).toBe("solid");
+  expect(styles.E07000148).toBe("short-dot"); // Norwich
+  await expect(page.getByText("Rest of Norfolk (care home figures)")).toBeVisible();
+
+  await expect.poll(() => zoom(page), { timeout: 15_000 }).toBeGreaterThan(10);
+  await places(page).getByRole("button", { name: "Show Norfolk on the map" }).click();
+  await expect.poll(() => zoom(page), { timeout: 15_000 }).toBeLessThan(9.8);
+  expect(await zoom(page)).toBeGreaterThan(7.5);
+  expect(errors, errors.join("\n")).toEqual([]);
+});
+
+test("the council's figures and outline do not wait for the 8.5 MB store file", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/local/stores.geojson", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("./?m=profiles&lad=E08000003");
+  await mapReady(page);
+  await expect(kpis(page).getByText("588,300")).toBeVisible({ timeout: 30_000 });
+  await expect(kpis(page).getByRole("article", { name: "Mapped grocery stores" })).toHaveAttribute(
+    "data-state",
+    "loading",
+  );
+  await expect.poll(() => viewData(page, "accessCouncils"), { timeout: 20_000 }).toBe("outlines");
+  await expect.poll(() => zoom(page), { timeout: 15_000 }).toBeGreaterThan(10);
+  const before = await zoom(page);
+  release();
+  await expect(kpis(page).getByRole("article", { name: "Mapped grocery stores" })).toContainText("150", {
+    timeout: 30_000,
+  });
+  await expect
+    .poll(
+      () =>
+        page
+          .locator("arcgis-map")
+          .evaluate((el: HTMLArcgisMapElement) =>
+            Boolean(el.view.map!.layers.find((l) => l.id === "access-stores")),
+          ),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  expect(await zoom(page)).toBeCloseTo(before, 3); // the camera does not move again
+});
+
+test("a store file that fails leaves the council's other figures in place", async ({ page }) => {
+  await page.route("**/local/stores.geojson", (route) => route.fulfill({ status: 503, body: "down" }));
+  await page.goto("./?m=profiles&lad=E08000003");
+  await expect(kpis(page).getByText("588,300")).toBeVisible({ timeout: 30_000 });
+  await expect(insights(page).getByText("The store network could not be loaded")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(places(page)).toContainText("86");
+});
+
+test("every key figure can be reached with a mouse at 1366 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("./?m=profiles&lad=E08000003");
+  const last = kpis(page).getByRole("article", { name: "Not published yet" });
+  await expect(last).toContainText("3 figures", { timeout: 30_000 });
+  const more = page.getByRole("button", { name: "More key figures" });
+  await expect(more).toBeVisible();
+  for (let i = 0; i < 4 && (await more.isVisible()); i++) {
+    await more.click();
+    await page.waitForTimeout(700); // smooth scroll
+  }
+  await expect(more).toBeHidden();
+  await expect(page.getByRole("button", { name: "Previous key figures" })).toBeVisible();
+  await expect(page.locator(".kpi-strip")).toBeFocused();
+  const [card, panel] = await Promise.all([
+    last.boundingBox(),
+    page.locator("#insights-panel").boundingBox(),
+  ]);
+  expect(card!.x + card!.width).toBeLessThanOrEqual(panel!.x + 1);
+});
+
+test("comparison: a county and a city as rates, the county named, nations without data stated", async ({
+  page,
+}) => {
+  await page.goto("./?m=profiles&lad=E07000145&cmp=E08000003,N09000003&view=compare");
+  const row = page
+    .getByRole("table", { name: "Council comparison" })
+    .getByRole("row", { name: /^Care homes per 10,000 residents/ });
+  await expect(row).toContainText("310 homes, whole of Norfolk county", { timeout: 40_000 });
+  await expect(row).toContainText("3.28");
+  await expect(row).toContainText("1.46");
+  await expect(row).toContainText("Data unavailable");
+});
+
+for (const vp of [
+  { name: "tablet", width: 820, height: 1180 },
+  { name: "phone", width: 390, height: 844 },
+]) {
+  test(`${vp.name}: the section fits, and axe finds nothing serious`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.goto("./?m=profiles&lad=E07000145");
+    await mapReady(page);
+    await page.locator("header button[aria-controls=insights-panel]").click();
+    await expect(places(page)).toContainText("310", { timeout: 30_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+    const overflow = await places(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    // Each missing figure's reason is a line or two of text, not a column one word wide.
+    const reason = places(page).locator(".unavailable__items li").first();
+    expect((await reason.boundingBox())!.height).toBeLessThan(90);
+    const results = await new AxeBuilder({ page }).exclude("arcgis-map").analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+  });
+}

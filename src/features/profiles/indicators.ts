@@ -3,7 +3,7 @@
  * reference period, unit, coverage, method and provenance class. National figures carry
  * scope "national_context" so <Metric> labels them (P6).
  */
-import { formatCount, formatKm, formatPopulation } from "@/analysis/format";
+import { formatCount, formatDay, formatKm, formatPopulation } from "@/analysis/format";
 import type { Beyond, Concentration } from "@/analysis/profile";
 import { STORE_LAYER_LABELS } from "@/analysis/retail";
 import type { EstablishmentsCare } from "@/types/generated/establishments-care";
@@ -11,6 +11,7 @@ import type { HazardFloodExposure } from "@/types/generated/hazard-flood-exposur
 import type { IdentifiersCouncilCounts } from "@/types/generated/identifiers-council-counts";
 import type { Indicator } from "@/types/indicator";
 import type { CouncilRow } from "./model";
+import type { CareAuthority, FloodExposure } from "./places";
 
 export const STORES_PERIOD = "June 2026 (GEOLYTIX v46)";
 export const POPULATION_PERIOD = "Mid-2025";
@@ -390,7 +391,7 @@ export function uprnsIndicator(
 ): Indicator<number> {
   return {
     id: "profile.uprns",
-    label: "Addressable properties (UPRN)",
+    label: "Addressable locations (UPRN)",
     value: uprns,
     unit: "addressable locations",
     provenance: "derived",
@@ -418,44 +419,107 @@ export function usrnsIndicator(
     referencePeriod: `OS Open USRN edition, snapshot ${doc.snapshot}`,
     coverage: area(c),
     method:
-      "Unique Street Reference Numbers (OS Open USRN) counted in the council where a point on the street's line falls (EPSG:27700). Streets, footpaths and tracks as the highway authorities record them. Great Britain product: Northern Ireland's Pointer is not open data.",
+      "Unique Street Reference Numbers (OS Open USRN) counted in the council where a point on the street's line falls (EPSG:27700). Streets, footpaths and tracks as the highway authorities record them. Great Britain product.",
     scope: "local",
   };
 }
 
 /** Release 2, Stage 11: CQC care homes (S44) and EA flood exposure (S43) — England only. */
-export function careHomesIndicator(c: CouncilRow, doc: EstablishmentsCare, homes: number): Indicator<number> {
+function careCoverage(c: CouncilRow, a: CareAuthority): string {
+  return a.tier === "county" ? `${a.name} county, which includes ${c.name}` : area(c);
+}
+
+function carePlacement(doc: EstablishmentsCare, a: CareAuthority): string {
+  if (doc.basis === "coordinates")
+    return "located by the register's own coordinates and assigned to the council point-in-polygon (EPSG:27700)";
+  return a.tier === "county"
+    ? `in the local authority the register names, which for two-tier areas is the county (${a.name}), not the district`
+    : "in the local authority the register names";
+}
+
+export function careHomesIndicator(
+  c: CouncilRow,
+  doc: EstablishmentsCare,
+  a: CareAuthority,
+): Indicator<number> {
   return {
     id: "profile.care_homes",
     label: "Registered care homes (CQC)",
-    value: homes,
+    value: a.careHomes,
     unit: "care homes",
     provenance: "derived",
     sourceIds: ["S44"],
-    referencePeriod: `CQC care directory, edition ${doc.edition}`,
-    coverage: area(c),
-    method:
-      "Active care homes on the CQC register, located by the directory's own coordinates and assigned to the council point-in-polygon (EPSG:27700). A register fact, not occupancy. England only: the other nations' registers are not yet onboarded.",
+    referencePeriod: carePeriod(doc),
+    coverage: careCoverage(c, a),
+    method: `Care homes on the CQC register (with or without nursing), ${carePlacement(doc, a)}. ${formatCount(a.registrations)} registrations; a home registered by two providers counts once. A register fact, not occupancy. England only.`,
     scope: "local",
+  };
+}
+
+function carePeriod(doc: EstablishmentsCare): string {
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(doc.edition);
+  return `CQC register, ${iso ? formatDay(doc.edition) : `edition ${doc.edition}`}`;
+}
+
+export function careRateIndicator(
+  c: CouncilRow,
+  doc: EstablishmentsCare,
+  a: CareAuthority,
+  rate: number | null,
+): Indicator<number> {
+  return {
+    id: "profile.care_home_rate",
+    label: "Care homes per 10,000 residents",
+    value: rate,
+    unit: "care homes per 10,000 residents",
+    provenance: "derived",
+    sourceIds: ["S44", "S18"],
+    referencePeriod: `${carePeriod(doc).replace("CQC register, ", "CQC ")}; residents mid-2025`,
+    coverage: careCoverage(c, a),
+    method: `${formatCount(a.careHomes)} care homes ÷ ${a.population === null ? "no population" : formatCount(a.population)} residents of all ages × 10,000. Homes differ in size and in whom they care for, so this is not a measure of need or of places.`,
+    scope: "local",
+    ...missing(rate),
+  };
+}
+
+export function careBedsIndicator(
+  c: CouncilRow,
+  doc: EstablishmentsCare,
+  a: CareAuthority,
+): Indicator<number> {
+  return {
+    id: "profile.care_home_beds",
+    label: "Registered beds",
+    value: a.beds,
+    unit: "beds",
+    provenance: "derived",
+    sourceIds: ["S44"],
+    referencePeriod: carePeriod(doc),
+    coverage: careCoverage(c, a),
+    method:
+      a.beds === null
+        ? "The CQC directory does not record beds. CQC publishes them in its monthly care directory with filters."
+        : "Sum of the beds each home is registered for. Not occupancy.",
+    scope: "local",
+    ...(a.beds === null ? { missingReason: "not_covered" as const } : {}),
   };
 }
 
 export function floodResidentsIndicator(
   c: CouncilRow,
   doc: HazardFloodExposure,
-  population: number,
-  areas: number,
+  e: FloodExposure,
 ): Indicator<number> {
   return {
     id: "profile.flood_residents",
-    label: "Residents in flood-risk areas (RoFRS)",
-    value: population,
+    label: "Residents exposed to flooding (RoFRS)",
+    value: e.residents,
     unit: "residents",
     provenance: "derived",
     sourceIds: ["S43", "S15", "S18"],
-    referencePeriod: `${doc.product}; Census 2021 small areas`,
+    referencePeriod: `${doc.product}, snapshot ${doc.snapshot}; Census 2021 small areas`,
     coverage: area(c),
-    method: `Census residents of the ${areas} small areas whose population-weighted centroid falls in a Risk of Flooding from Rivers and Sea extent of any band (the centroid stands for the area, as the Scenario Lab's distances do). Estimated exposure to the published extents — not a property-level or depth assessment, and never a forecast. England only.`,
+    method: `Census residents of the ${formatCount(e.areas)} small areas whose population-weighted centroid falls where the chance of flooding from rivers or the sea is 0.1 % or more in any year (High, Medium or Low). The centroid stands for the whole area. Estimated exposure: not a property-level or depth assessment, and never a forecast. England only.`,
     scope: "local",
   };
 }

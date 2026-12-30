@@ -180,6 +180,18 @@ function councilRenderer(
     // Profiles: every council outlined; the selected one emphasised (outline and a light tint) and
     // comparison councils dashed in the same colour. The Scenario Lab's closure map emphasises the
     // closed supermarket's council the same way.
+    // The rest of the county a county-level figure covers: a dotted outline and a faint tint, so
+    // it reads as background to the selected council.
+    for (const code of m.countyCouncils ?? [])
+      infos.push(
+        new UniqueValueInfo({
+          value: code,
+          symbol: new SimpleFillSymbol({
+            color: rgba(c.selection, 0.045),
+            outline: { color: rgba(c.selection, 0.7), width: 1.25, style: "short-dot" },
+          }),
+        }),
+      );
     for (const code of m.compareCouncils)
       infos.push(
         new UniqueValueInfo({
@@ -404,7 +416,9 @@ export class AccessLayersController implements LayerController {
     this.local = selectLocalScale(state);
     if (m.councilsUrl !== this.councilsUrl || !this.councils) this.createCouncils(m);
     // The Risk Explorer's council view has no stores: never download or create them for it.
-    if (m.mode !== "risk" && (m.storesUrl !== this.storesUrl || !this.stores)) this.createStores(m);
+    // A profile outlines its council before the store file has loaded: no stores URL yet.
+    if (m.mode !== "risk" && m.storesUrl && (m.storesUrl !== this.storesUrl || !this.stores))
+      this.createStores(m);
     if (!this.overlay) {
       this.overlay = new GraphicsLayer({ id: ACCESS_OVERLAY_LAYER_ID, listMode: "hide" });
       this.view.map?.add(this.overlay);
@@ -413,13 +427,14 @@ export class AccessLayersController implements LayerController {
     const choropleth = m.choropleth
       ? `${m.choropleth.measure}:${m.choropleth.ramp ?? "seq"}:${m.choropleth.classes.map((c) => c.join(",")).join("/")}:${m.choropleth.noData.join(",")}`
       : "off";
-    const councils = `${m.mode}|${style}|${this.local}|${choropleth}|${m.selectedCouncil ?? ""}|${m.compareCouncils.join(",")}`;
+    const councils = `${m.mode}|${style}|${this.local}|${choropleth}|${m.selectedCouncil ?? ""}|${m.compareCouncils.join(",")}|${(m.countyCouncils ?? []).join(",")}`;
     if (councils !== this.signature.councils && this.councils) {
       const { renderer, mode } = councilRenderer(m, style, this.local);
       this.councils.renderer = renderer;
       this.councilBuilds += 1;
       if (container) {
         container.dataset.accessCouncils = mode;
+        container.dataset.accessCounty = String(m.countyCouncils?.length ?? 0);
         container.dataset.accessCouncilBuilds = String(this.councilBuilds);
       }
       this.signature.councils = councils;

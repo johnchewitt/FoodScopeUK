@@ -54,6 +54,12 @@ export function ProfileLegend() {
           />
           {p.council ? "Selected council (May 2025)" : "Council boundaries (May 2025)"}
         </li>
+        {p.careCounty && (p.map.countyCouncils?.length ?? 0) > 0 && (
+          <li>
+            <span className="council-sample council-sample--county" aria-hidden="true" />
+            Rest of {p.careCounty.name} (care home figures)
+          </li>
+        )}
         {p.map.compareCouncils.length > 0 && (
           <li>
             <span className="council-sample council-sample--compare" aria-hidden="true" />

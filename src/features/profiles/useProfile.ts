@@ -13,7 +13,7 @@ import {
   HAZARD_FLOOD_DATASET_ID,
   IDENTIFIERS_COUNTS_DATASET_ID,
 } from "@/map/layerIds";
-import { familySnapshot, findDataset, useManifest } from "@/services/data/queries";
+import { datasetUrl, familySnapshot, findDataset, useManifest } from "@/services/data/queries";
 import { useValidatedDataset, validatedDatasetQuery } from "@/services/data/useDataset";
 import { validateTradeSnapshot } from "@/services/data/validate";
 import { useAppStore } from "@/state/store";
@@ -21,6 +21,7 @@ import type { DataManifest } from "@/types/generated/manifest";
 import type { TradeSnapshot } from "@/types/generated/trade-snapshot";
 import type { UkProduction } from "@/types/generated/uk-production";
 import {
+  councilOutlineMap,
   councilRows,
   deepProfile,
   profileAreaMap,
@@ -28,6 +29,7 @@ import {
   type CouncilRow,
   type DeepProfile,
 } from "./model";
+import { careAuthority } from "./places";
 import {
   validateAreaBoundaries,
   validateAreaIndicators,
@@ -155,7 +157,7 @@ export function useProfile() {
   const lad = useAppStore((s) => s.lad);
   const compare = useAppStore((s) => s.compare);
   const areaMeasure = useAppStore((s) => s.areaMeasure);
-  const area = useAppStore((s) => s.area);
+  const selectedArea = useAppStore((s) => s.area);
   const highlight = useAppStore((s) => s.areaHighlight);
   const storeLayers = useAppStore((s) => s.storeLayers);
   const retailers = useAppStore((s) => s.retailers);
@@ -211,15 +213,34 @@ export function useProfile() {
 
   const deep = useDeepProfile(council?.deep ? council.code : null);
 
+  // The map outlines and frames the council as soon as the council list is known; the stores join
+  // it when their file has loaded (same frame key, so the camera does not move again).
+  const boundaries = a.sources.boundaries;
+  const outline = useMemo(
+    () => (boundaries ? councilOutlineMap(datasetUrl(boundaries), boundaries.attribution) : null),
+    [boundaries],
+  );
+  const base = a.map ?? outline;
+  const care = careQuery.data ?? null;
+  const area = useMemo(() => {
+    const authority = careAuthority(care, council?.code ?? null);
+    return authority?.tier === "county" ? authority : null;
+  }, [care, council]);
   const map = useMemo(
     () =>
-      a.map
+      base && councils
         ? {
-            ...profileCouncilMap(a.map, council?.code ?? null, council?.bbox ?? null, compare),
+            ...profileCouncilMap(
+              base,
+              council?.code ?? null,
+              council?.bbox ?? null,
+              compare,
+              area?.councils ?? [],
+            ),
             storeWhere: filterWhereClause({ layers: storeLayers, retailers }),
           }
         : null,
-    [a.map, council, compare, storeLayers, retailers],
+    [base, councils, council, compare, area, storeLayers, retailers],
   );
   const areaMap = useMemo(
     () =>
@@ -227,19 +248,25 @@ export function useProfile() {
         ? profileAreaMap(
             deep.deep,
             areaMeasure,
-            area,
+            selectedArea,
             highlight?.codes ?? [],
             deep.sources.boundaries.attribution,
           )
         : null,
-    [deep.deep, deep.sources.boundaries, areaMeasure, area, highlight],
+    [deep.deep, deep.sources.boundaries, areaMeasure, selectedArea, highlight],
   );
 
-  const error = a.error ?? contextQuery.error ?? null;
-  const ready = Boolean(councils && a.stores && map && contextQuery.data);
+  // The council's own figures come first; the store network joins them when its file has loaded.
+  const error = a.figuresError ?? contextQuery.error ?? null;
+  const ready = Boolean(councils && map && contextQuery.data);
   return {
     status: error ? ("error" as const) : ready ? ("ready" as const) : ("loading" as const),
     error,
+    /** The store file (8.5 MB): its figures and symbols wait for it, or say why they are missing. */
+    stores: {
+      status: a.storesError ? ("error" as const) : a.stores ? ("ready" as const) : ("loading" as const),
+      error: a.storesError,
+    },
     access: a,
     councils,
     council,
@@ -260,7 +287,9 @@ export function useProfile() {
       error: identifiersQuery.error ?? null,
     },
     flood: { listed: floodListed, doc: floodQuery.data ?? null, error: floodQuery.error ?? null },
-    care: { listed: careListed, doc: careQuery.data ?? null, error: careQuery.error ?? null },
+    care: { listed: careListed, doc: care, error: careQuery.error ?? null },
+    /** The county whose care home figure covers this district, drawn behind it on the map. */
+    careCounty: area,
     sources: {
       context: findDataset(manifest.data, CONTEXT_COUNCILS_DATASET_ID),
       identifiers: findDataset(manifest.data, IDENTIFIERS_COUNTS_DATASET_ID),

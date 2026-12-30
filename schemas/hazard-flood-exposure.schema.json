@@ -11,8 +11,14 @@
       "additionalProperties": false,
       "required": ["areas", "population"],
       "properties": {
-        "areas": { "type": "integer", "minimum": 1 },
-        "population": { "type": "integer", "minimum": 0 }
+        "areas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "population": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     }
   },
@@ -28,23 +34,51 @@
     "notCovered"
   ],
   "properties": {
-    "schemaVersion": { "type": "integer", "const": 1 },
-    "snapshot": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-    "product": { "type": "string" },
-    "bandField": { "type": "string", "description": "The band column actually found in the extents file." },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "snapshot": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "product": {
+      "type": "string"
+    },
+    "bandField": {
+      "type": "string",
+      "description": "The band column actually found in the extents file."
+    },
     "bands": {
       "type": "array",
-      "items": { "type": "string", "enum": ["High", "Medium", "Low", "Very Low"] },
+      "items": {
+        "type": "string",
+        "enum": ["High", "Medium", "Low", "Very Low"]
+      },
       "description": "Band values present in the data, most severe first."
     },
-    "method": { "type": "string" },
+    "method": {
+      "type": "string"
+    },
     "totals": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["smallAreas", "flagged", "multiBand", "outsideEngland"],
+      "required": ["smallAreas", "population", "flagged", "multiBand", "outsideEngland"],
       "properties": {
-        "smallAreas": { "type": "integer", "minimum": 0 },
-        "flagged": { "type": "integer", "minimum": 0 },
+        "smallAreas": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "England's small areas."
+        },
+        "population": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Census residents of those areas."
+        },
+        "flagged": {
+          "type": "integer",
+          "minimum": 0
+        },
         "multiBand": {
           "type": "integer",
           "minimum": 0,
@@ -63,17 +97,38 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "bands"],
+        "required": ["code", "areas", "population", "bands"],
         "properties": {
-          "code": { "type": "string", "pattern": "^E\\d{8}$" },
+          "code": {
+            "type": "string",
+            "pattern": "^E\\d{8}$"
+          },
+          "areas": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "All the council's small areas."
+          },
+          "population": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Census residents of all the council's small areas (the denominator)."
+          },
           "bands": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "High": { "$ref": "#/definitions/BandCount" },
-              "Medium": { "$ref": "#/definitions/BandCount" },
-              "Low": { "$ref": "#/definitions/BandCount" },
-              "Very Low": { "$ref": "#/definitions/BandCount" }
+              "High": {
+                "$ref": "#/definitions/BandCount"
+              },
+              "Medium": {
+                "$ref": "#/definitions/BandCount"
+              },
+              "Low": {
+                "$ref": "#/definitions/BandCount"
+              },
+              "Very Low": {
+                "$ref": "#/definitions/BandCount"
+              }
             }
           }
         }
@@ -84,8 +139,15 @@
       "additionalProperties": false,
       "required": ["nations", "reason"],
       "properties": {
-        "nations": { "type": "array", "items": { "type": "string" } },
-        "reason": { "type": "string" }
+        "nations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     }
   }

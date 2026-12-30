@@ -1,4 +1,7 @@
-"""Care-home build (S44) on an obviously synthetic directory: homes "Home A".. in squares A/B."""
+"""Care-home build (S44) from a synthetic care directory with filters: "Home A".. by coordinates.
+
+The CQC directory John provided (no coordinates) is tested in test_cqc_directory.py.
+"""
 
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ ROWS = (
     "Home A,SW1A 1AA,51.5010,-0.1416,Y,20\n"
     "Home B,SW1A 2AA,51.5035,-0.1276,Y,15\n"
     "Home C,M1 1AA,53.4794,-2.2453,Y,30\n"
+    "Home G,M1 1AB,53.4795,-2.2450,Y,\n"
     "Clinic D,M1 2AA,53.4800,-2.2400,N,\n"
     "Home E,ZZ1 1ZZ,,,Y,10\n"
     "Home F,ZZ2 2ZZ,54.0000,-10.0000,Y,5\n"
@@ -48,8 +52,8 @@ def make_provided(tmp: Path, body: str = HEADER + ROWS) -> Path:
 
 def make_lad(tmp: Path) -> Path:
     path = tmp / "lad-indicators.json"
-    rows = [{"code": "E09000033", "name": "Westminster", "nation": "England"},
-            {"code": "E08000003", "name": "Manchester", "nation": "England"}]
+    rows = [{"code": "E09000033", "name": "Westminster", "nation": "England", "population": 1000},
+            {"code": "E08000003", "name": "Manchester", "nation": "England", "population": 1000}]
     # Every other English council, so the builder's full list has somewhere to put zeros.
     path.write_text(json.dumps({"councils": rows}))
     return path
@@ -59,9 +63,9 @@ def test_read_care_homes_finds_columns_and_accounts(tmp_path: Path) -> None:
     folder = make_provided(tmp_path)
     data = read_care_homes(folder / "care-directory.csv")
     assert data["schema"]["fieldsUsed"]["beds"] == "Care homes beds"
-    assert data["schema"]["rows"] == 6
+    assert data["schema"]["rows"] == 7
     assert data["schema"]["notCareHome"] == 1
-    assert data["schema"]["careHomes"] == 4  # E rejected for coordinates
+    assert data["schema"]["careHomes"] == 6  # E has no coordinates: kept, counted as unassigned
     assert data["schema"]["rejects"] == {"no_coordinates": 1}
 
 
@@ -78,16 +82,18 @@ def test_build_counts_homes_and_beds_per_council(tmp_path: Path) -> None:
     written = build_establishments(SNAPSHOT, inputs, tmp_path / "out", tmp_path / "reports", SCHEMAS)
     out_dir = tmp_path / "out" / "snapshots" / SNAPSHOT / "establishments"
     doc = json.loads((out_dir / "care-homes.json").read_text())
-    by_code = {r["code"]: r for r in doc["councils"]}
-    assert by_code["E09000033"] == {"code": "E09000033", "careHomes": 2, "beds": 35}
-    assert by_code["E08000003"] == {"code": "E08000003", "careHomes": 1, "beds": 30}
-    assert doc["totals"]["careHomes"] == 4
-    assert doc["totals"]["located"] == 3
-    assert doc["totals"]["unlocated"] == 1  # Home F is in the sea
-    assert doc["totals"]["beds"] == 65
+    assert doc["basis"] == "coordinates"
+    by_code = {r["code"]: r for r in doc["authorities"]}
+    assert by_code["E09000033"]["careHomes"] == 2 and by_code["E09000033"]["beds"] == 35
+    assert by_code["E09000033"]["tier"] == "council"
+    assert by_code["E08000003"]["careHomes"] == 2 and by_code["E08000003"]["beds"] == 30
+    t = doc["totals"]
+    assert (t["careHomes"], t["assigned"], t["unassigned"]) == (6, 4, 2)  # E has no coordinates, F is in the sea
+    assert (t["beds"], t["bedsUnknown"]) == (65, 1)  # Home G's blank is unknown, not zero
+    assert t["nursing"] is None  # no nursing column in this fixture
     sidecar = json.loads((out_dir / "care-homes.provenance.json").read_text())
     assert sidecar["id"] == "establishments.care_homes"
-    assert sidecar["sourceIds"] == ["S44"]
+    assert sidecar["sourceIds"] == ["S44", "S14", "S18"]
     assert len(written) == 3
 
     # Deterministic rerun.

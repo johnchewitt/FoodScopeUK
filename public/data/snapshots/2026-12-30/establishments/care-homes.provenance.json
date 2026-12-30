@@ -1,0 +1,26 @@
+{
+  "id": "establishments.care_homes",
+  "title": "Registered care homes in England by council or county (CQC directory)",
+  "role": "statistical",
+  "path": "snapshots/2026-12-30/establishments/care-homes.json",
+  "format": "json",
+  "schemaId": "establishments-care",
+  "sha256": "968888244be7c930d290b437b5320f1678aefaf00b79239c3b1bc264844b40ff",
+  "bytes": 27289,
+  "sourceIds": [
+    "S44",
+    "S18"
+  ],
+  "referencePeriod": "CQC directory, edition 2026-12-23; residents mid-2025",
+  "coverage": "England (CQC's register); Scotland, Wales and Northern Ireland listed as not covered",
+  "provenance": "derived",
+  "licence": "Open Government Licence v3.0",
+  "attribution": "Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0. Source: Office for National Statistics licensed under the Open Government Licence v3.0.",
+  "expectedCadence": "monthly",
+  "retrieval": {
+    "method": "Provided file, committed with checksums; care homes matched by the register's local authority name to ONS's council and county list (S18, MYE2); in two-tier areas the register names the county, so districts have no figure of their own.",
+    "source": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data (sha256 d7c1aad06676…)",
+    "retrievedAt": "2026-12-30T09:50:00Z",
+    "notes": "Register facts, not occupancy. A home registered by two providers counts once. 9 homes have no authority in the file and are in no council's figure. This file does not record beds."
+  }
+}

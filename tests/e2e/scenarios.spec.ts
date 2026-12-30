@@ -103,7 +103,7 @@ test.describe("Scenario Lab", () => {
       .getByRole("button", { name: /Preset: Spanish tomatoes/ })
       .click({ timeout: 30_000 });
     await expect(page).toHaveURL(/p=ES/);
-    await expect(kpis(page).getByText("6.8 kt")).toBeVisible({ timeout: 30_000 });
+    await expect(kpis(page).getByText("6.8 kt", { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(kpis(page).getByRole("article", { name: "Partner concentration (HHI)" })).toContainText(
       "2,660",
     );

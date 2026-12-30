@@ -257,7 +257,7 @@
     "publisher": "Ordnance Survey",
     "url": "https://api.os.uk/downloads/v1/products/OpenUPRN/downloads",
     "licence": "Open Government Licence v3.0",
-    "status": "verified",
+    "status": "to_verify",
     "notes": "Every addressable location in Great Britain as a point with its Unique Property Reference Number (about 40 million; CSV, hundreds of MB zipped), allocated by local authorities through GeoPlace (England and Wales) and the Improvement Service (Scotland). Processed on GitHub Actions (ADR-0028): counts per council by point-in-polygon on the BFE boundaries; the file itself is never committed. Counts are of identifiers, not dwellings. Northern Ireland's Pointer is not an open product. Contains OS, Royal Mail and GeoPlace data (OS Open ID policy attribution)."
   },
   {
@@ -266,7 +266,7 @@
     "publisher": "Ordnance Survey",
     "url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads",
     "licence": "Open Government Licence v3.0",
-    "status": "verified",
+    "status": "to_verify",
     "notes": "Every street in Great Britain with its Unique Street Reference Number and a simplified line geometry (about 1.6 million; GeoPackage, about 216 MB), allocated by highway authorities under statutory duty. Processed on GitHub Actions (ADR-0028): streets per council by a point on each line against the BFE boundaries; the file itself is never committed. Contains OS data (c) Crown copyright and database right."
   },
   {
@@ -275,7 +275,7 @@
     "publisher": "Ordnance Survey",
     "url": "https://api.os.uk/downloads/v1/products/LIDS/downloads",
     "licence": "Open Government Licence v3.0",
-    "status": "verified",
+    "status": "to_verify",
     "notes": "Authoritative relationships between UPRNs, USRNs and TOIDs. The downloads listing is cached and recorded (Stage 10); the relationship files are processed by the stage that consumes them (council uploads and street analysis, Release 2 stages 12-13). No geometry: coordinates come from OS Open UPRN and USRN."
   },
   {
@@ -298,11 +298,11 @@
   },
   {
     "id": "S44",
-    "title": "CQC care directory with filters",
+    "title": "CQC directory of registered locations (England)",
     "publisher": "Care Quality Commission",
     "url": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data",
     "licence": "Open Government Licence v3.0",
-    "status": "to_verify",
-    "notes": "Monthly register of health and social care locations in England with coordinates, care-home flag and registered beds. The monthly URL is dated, so each edition arrives as a provided file (pipeline/raw/cqc-provided/<edition>/, the S38 route) with checksums; columns are found from candidates and recorded, never assumed. Register facts, not occupancy. England only: CIW, Care Inspectorate and RQIA wait on verification (B83)."
+    "status": "verified",
+    "notes": "Register of health and social care locations in England, edition of 23 December 2026, provided by John: 57,276 locations, 14,925 of them care homes (service types Residential homes or Nursing homes). It names the local authority responsible for social care, so two-tier areas have a county figure and districts have none. It holds no coordinates and no bed numbers; CQC's monthly care directory with filters adds both and is supported by the same step. A home registered by two providers is counted once (same name and postcode, different provider). Register facts, not occupancy. England only: CIW, Care Inspectorate and RQIA wait on verification (B83)."
   }
 ]

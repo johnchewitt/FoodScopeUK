@@ -4,3 +4,4 @@ export { ProfileControls } from "./ProfileControls";
 export { ProfileInsights } from "./ProfileInsights";
 export { ProfileKpis } from "./ProfileKpis";
 export { ProfileLegend, ProfileMapSync, ProfileTooltip } from "./ProfileMapExtras";
+export { validateCareHomes, validateCouncilContext } from "./validate";

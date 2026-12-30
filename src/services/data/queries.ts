@@ -81,6 +81,9 @@ export const FAMILY_LABELS: Record<string, string> = {
   register: "NI food register",
   risk: "Risk evidence",
   scenario: "Scenario inputs",
+  identifiers: "Property and street counts",
+  establishments: "Care homes",
+  hazard: "Flood exposure",
 };
 
 /** Shorter family names for the compact freshness pill (tablet header). */

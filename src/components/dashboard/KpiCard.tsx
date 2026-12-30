@@ -94,7 +94,11 @@ export function KpiCard({
             <span className="kpi-card__empty-bar" aria-hidden="true" />
             {emptyText}
           </div>
-          {note && <p className="kpi-card__meta">{note}</p>}
+          {note && (
+            <p className="kpi-card__meta" title={note}>
+              {note}
+            </p>
+          )}
         </>
       )}
       {state === "error" && (
@@ -102,7 +106,11 @@ export function KpiCard({
           <div className="kpi-card__empty" style={{ color: "var(--fs-amber)" }}>
             Could not load
           </div>
-          {note && <p className="kpi-card__meta">{note}</p>}
+          {note && (
+            <p className="kpi-card__meta" title={note}>
+              {note}
+            </p>
+          )}
         </>
       )}
     </article>
