@@ -1,0 +1,48 @@
+{
+  "layers": {
+    "Rivers_1in1000_Sea_1in1000_defended_extents": {
+      "crs": "EPSG:27700",
+      "features": 548419,
+      "fields": [
+        {
+          "name": "flood_source",
+          "type": "object"
+        }
+      ],
+      "geometryType": "MultiPolygon"
+    },
+    "Rivers_1in1000_Sea_1in1000_undefended_extents": {
+      "crs": "EPSG:27700",
+      "features": 588132,
+      "fields": [
+        {
+          "name": "flood_source",
+          "type": "object"
+        }
+      ],
+      "geometryType": "MultiPolygon"
+    },
+    "Rivers_1in100_Sea_1in200_defended_extents": {
+      "crs": "EPSG:27700",
+      "features": 510650,
+      "fields": [
+        {
+          "name": "flood_source",
+          "type": "object"
+        }
+      ],
+      "geometryType": "MultiPolygon"
+    },
+    "Rivers_1in100_Sea_1in200_undefended_extents": {
+      "crs": "EPSG:27700",
+      "features": 554037,
+      "fields": [
+        {
+          "name": "flood_source",
+          "type": "object"
+        }
+      ],
+      "geometryType": "MultiPolygon"
+    }
+  }
+}
