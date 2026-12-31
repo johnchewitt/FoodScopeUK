@@ -60,8 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90  # the identifiers set downloads OS Open UPRN (~40 m rows) and assigns every point
     env:
-      SNAPSHOT: "2026-10-26"
-      SET: "stage7"
+      SNAPSHOT: "2026-12-30"
+      SET: "identifiers"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -92,6 +92,13 @@ jobs:
         continue-on-error: true
         working-directory: pipeline
         run: uv run foodscope-pipeline fetch-identifiers --snapshot "$SNAPSHOT" --measure-extracts
+
+      - name: Independent recount of four councils (identifiers set, gate G20)
+        id: recount
+        if: env.SET == 'identifiers' && steps.identifiers.outcome == 'success'
+        continue-on-error: true
+        working-directory: pipeline
+        run: uv run python scripts/recount_identifiers.py "raw/os-identifiers/$SNAPSHOT" raw/ons-lad-boundaries/may-2025-uk-bfe-v2
 
       - name: EA flood extents (hazards set)
         id: hazards
@@ -133,7 +140,7 @@ jobs:
           fi
 
       - name: Fail if a download failed
-        if: steps.download.outcome == 'failure' || steps.roads.outcome == 'failure' || steps.identifiers.outcome == 'failure' || steps.hazards.outcome == 'failure'
+        if: steps.download.outcome == 'failure' || steps.roads.outcome == 'failure' || steps.identifiers.outcome == 'failure' || steps.recount.outcome == 'failure' || steps.hazards.outcome == 'failure'
         run: |
           echo "::error::At least one publisher's download failed; see the Download step's log."
           exit 1

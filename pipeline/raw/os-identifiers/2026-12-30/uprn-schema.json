@@ -1,0 +1,18 @@
+{
+  "assigned": 41755216,
+  "fieldsUsed": {
+    "uprn": "UPRN",
+    "x": "X_COORDINATE",
+    "y": "Y_COORDINATE"
+  },
+  "file": "osopenuprn_202612.csv",
+  "header": [
+    "UPRN",
+    "X_COORDINATE",
+    "Y_COORDINATE",
+    "LATITUDE",
+    "LONGITUDE"
+  ],
+  "rows": 41756118,
+  "unassigned": 902
+}

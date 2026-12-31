@@ -25,7 +25,15 @@ const IDENTIFIERS_PATH = "snapshots/2026-12-29/identifiers/council-identifier-co
 const identifiersDoc = {
   schemaVersion: 1,
   snapshot: "2026-12-29",
-  totals: { uprns: 300, uprnsAssigned: 299, uprnsUnassigned: 1, usrnsAssigned: 30 },
+  editions: { uprns: "2026-11", usrns: "2026-12" },
+  totals: {
+    uprns: 300,
+    uprnsAssigned: 299,
+    uprnsUnassigned: 1,
+    usrns: 76,
+    usrnsAssigned: 75,
+    usrnsUnassigned: 1,
+  },
   councils: [
     { code: "E08000003", uprns: 123, usrns: 45 },
     { code: "S12000036", uprns: 100, usrns: 10 },
@@ -38,8 +46,19 @@ const identifiersDoc = {
 };
 const identifiersText = JSON.stringify(identifiersDoc);
 
-function manifestWithIdentifiers(): string {
+/** The data index as it was before the counts were published. */
+function manifestWithout(): string {
   const manifest = JSON.parse(manifestText) as {
+    snapshots: Record<string, string>;
+    datasets: { id: string }[];
+  };
+  delete manifest.snapshots.identifiers;
+  manifest.datasets = manifest.datasets.filter((d) => d.id !== "identifiers.council_counts");
+  return JSON.stringify(manifest);
+}
+
+function manifestWithIdentifiers(): string {
+  const manifest = JSON.parse(manifestWithout()) as {
     snapshots: Record<string, string>;
     datasets: Record<string, unknown>[];
   };
@@ -104,7 +123,7 @@ const places = () =>
 
 describe("Profile identifier figures (Release 2, Stage 10)", { timeout: 40_000 }, () => {
   it("says the counts are not published yet: one card, and the reason for each in the section", async () => {
-    stubFetch({ ...baseFiles, "data/manifest.json": manifestText });
+    stubFetch({ ...baseFiles, "data/manifest.json": manifestWithout() });
     renderAt("?m=profiles&lad=E08000003");
     await within(kpis()).findByText("588,300", {}, { timeout: 20_000 });
     const card = await within(kpis()).findByRole(
@@ -120,7 +139,7 @@ describe("Profile identifier figures (Release 2, Stage 10)", { timeout: 40_000 }
     expect(places()).not.toHaveTextContent(/gate G\d/); // no internal project wording
   });
 
-  it("shows UPRN and USRN counts with their snapshot once published", async () => {
+  it("shows UPRN and USRN counts, each with the edition Ordnance Survey names", async () => {
     stubFetch({
       ...baseFiles,
       "data/manifest.json": manifestWithIdentifiers(),
@@ -129,9 +148,21 @@ describe("Profile identifier figures (Release 2, Stage 10)", { timeout: 40_000 }
     renderAt("?m=profiles&lad=E08000003");
     await within(kpis()).findByText("588,300", {}, { timeout: 20_000 });
     expect(await within(kpis()).findByText("123", {}, { timeout: 20_000 })).toBeInTheDocument();
-    expect(kpi("Addressable locations (UPRN)")).toHaveTextContent(/OS Open UPRN · snapshot 2026-12-29/);
+    expect(kpi("Addressable locations (UPRN)")).toHaveTextContent(/OS Open UPRN · Nov 2026/);
     expect(kpi("Streets (USRN)")).toHaveTextContent("45");
+    expect(kpi("Streets (USRN)")).toHaveTextContent(/OS Open USRN · Dec 2026/);
     expect(within(places()).getByText("123")).toBeInTheDocument();
+  });
+
+  it("Great Yarmouth, real data: the counts recounted from the raw OS files (gate G20)", async () => {
+    stubFetch({ ...baseFiles, "data/manifest.json": manifestText });
+    renderAt("?m=profiles&lad=E07000145");
+    expect(await within(kpis()).findByText("65,613", {}, { timeout: 20_000 })).toBeInTheDocument();
+    expect(kpi("Streets (USRN)")).toHaveTextContent("3,408");
+    expect(places()).toHaveTextContent(/Not all are homes or buildings/);
+    // Every figure is published for an English council, so nothing is listed as missing.
+    expect(within(kpis()).queryByRole("article", { name: "Not published yet" })).toBeNull();
+    expect(places()).not.toHaveTextContent(/OS Open UPRN have not been published/);
   });
 
   it("states the Northern Ireland gap, never zeros (P11)", async () => {

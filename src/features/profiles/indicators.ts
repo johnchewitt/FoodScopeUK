@@ -6,6 +6,7 @@
 import { formatCount, formatDay, formatKm, formatPopulation } from "@/analysis/format";
 import type { Beyond, Concentration } from "@/analysis/profile";
 import { STORE_LAYER_LABELS } from "@/analysis/retail";
+import { formatMonth } from "@/analysis/trade";
 import type { EstablishmentsCare } from "@/types/generated/establishments-care";
 import type { HazardFloodExposure } from "@/types/generated/hazard-flood-exposure";
 import type { IdentifiersCouncilCounts } from "@/types/generated/identifiers-council-counts";
@@ -396,7 +397,7 @@ export function uprnsIndicator(
     unit: "addressable locations",
     provenance: "derived",
     sourceIds: ["S39"],
-    referencePeriod: `OS Open UPRN edition, snapshot ${doc.snapshot}`,
+    referencePeriod: `OS Open UPRN, ${formatMonth(doc.editions.uprns)}`,
     coverage: area(c),
     method:
       "Unique Property Reference Numbers (OS Open UPRN) whose point falls in the council's full-resolution boundary (point-in-polygon, EPSG:27700). A count of addressable locations, not of dwellings or households. Great Britain product: Northern Ireland's Pointer is not open data.",
@@ -416,7 +417,7 @@ export function usrnsIndicator(
     unit: "streets",
     provenance: "derived",
     sourceIds: ["S40"],
-    referencePeriod: `OS Open USRN edition, snapshot ${doc.snapshot}`,
+    referencePeriod: `OS Open USRN, ${formatMonth(doc.editions.usrns)}`,
     coverage: area(c),
     method:
       "Unique Street Reference Numbers (OS Open USRN) counted in the council where a point on the street's line falls (EPSG:27700). Streets, footpaths and tracks as the highway authorities record them. Great Britain product.",

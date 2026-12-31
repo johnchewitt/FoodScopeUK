@@ -12,6 +12,7 @@
  *   figure, named as the county's (ADR-0029 amendments).
  */
 import { formatCount, formatPer10k, formatShare } from "@/analysis/format";
+import { formatMonth } from "@/analysis/trade";
 import type { EstablishmentsCare } from "@/types/generated/establishments-care";
 import type { HazardFloodExposure } from "@/types/generated/hazard-flood-exposure";
 import type { IdentifiersCouncilCounts } from "@/types/generated/identifiers-council-counts";
@@ -163,7 +164,7 @@ export function placeFigures(c: CouncilRow, data: PlaceData): PlaceFigure[] {
         ...LABELS[key],
         state: "ready",
         indicator: make(c, doc, row[key]),
-        detail: `${product} · snapshot ${doc.snapshot}`,
+        detail: `${product} · ${formatMonth(doc.editions[key])}`,
       };
     });
   return [

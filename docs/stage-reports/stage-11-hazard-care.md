@@ -114,6 +114,8 @@ Built from `main` (aff807d), with John's agreement. Decision and reasons: ADR-00
 
 **Changed after seeing the real figures:** the card shows both shares; zeros are explained; councils with more exposed with defences than without say why; the notes round residents as the figures do. The tests now use the real figures, and the synthetic ones are gone.
 
+**Combined with Stage 10's data** (PR #32, merged 31 December 2026): ten files overlapped, all in text, tests or neighbouring lines. The data index was rebuilt from the published files, not merged by hand. An English council now has every key figure, so its "Not published yet" card is gone.
+
 **Not checked**
 - The figures against the Agency's own counts of people at risk by council (B93). The centroid test probably undercounts.
 - Safari, Firefox, a screen reader or a real phone.

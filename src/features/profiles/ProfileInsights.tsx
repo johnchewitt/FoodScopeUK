@@ -75,6 +75,7 @@ import {
   moreExposedWithDefences,
   placeFigures,
   type FloodExposure,
+  type PlaceKey,
 } from "./places";
 import { useNationalContext, useProfile, type ProfileData } from "./useProfile";
 
@@ -253,6 +254,11 @@ const floodHint = (e: FloodExposure) =>
 
 const formatBeds = (rate: number | null) => formatByUnit(rate, "care home beds per 10,000 residents");
 
+const IDENTIFIER_HINTS: Partial<Record<PlaceKey, string>> = {
+  uprns: "Not all are homes or buildings.",
+  usrns: "Includes footpaths and tracks that have a street reference.",
+};
+
 /**
  * Places, streets and care (Release 2, Stages 10 and 11). Each figure with its source, or the
  * reason it is missing. A county's care home figure is named as the county's, and one button shows
@@ -316,7 +322,7 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
                   ? `${formatCount(a.nursing)} of them provide nursing care.${a.dormant ? ` ${formatCount(a.dormant)} dormant: registered but not in use.` : ""}`
                   : f.key === "flood" && flood
                     ? floodHint(floodExposure(flood, "defended"))
-                    : undefined
+                    : IDENTIFIER_HINTS[f.key]
               }
             />
           );
