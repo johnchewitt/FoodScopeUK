@@ -106,7 +106,7 @@ The test for the key-figure row also failed on `main`: it expected five cards, a
 
 ## 8. Before the next stage
 
-1. **Rerun the UPRN and USRN fetch** from the current `main`, then recount three councils (G20).
+1. ~~Rerun the UPRN and USRN fetch from the current `main`, then recount three councils (G20).~~ Done after this review, on 30 December 2026: see the Stage 10 report.
 2. **Confirm the flood download route** in a browser (G22; a lead is in B88).
 3. **Do the live map checks** after this branch is deployed (B48).
 4. **Update the three audited packages** in a separate pull request (B87).

@@ -1,0 +1,26 @@
+{
+  "id": "identifiers.council_counts",
+  "title": "Addressable locations (UPRN) and streets (USRN) per council (OS Open Identifiers, GB)",
+  "role": "statistical",
+  "path": "snapshots/2026-12-30/identifiers/council-identifier-counts.json",
+  "format": "json",
+  "schemaId": "identifiers-council-counts",
+  "sha256": "fc38ad88b9038f5b0fc6dbfda32dc9ff53aaec29f29d17464c24c144b1ded495",
+  "bytes": 17490,
+  "sourceIds": [
+    "S39",
+    "S40"
+  ],
+  "referencePeriod": "OS Open UPRN 2026-12 edition; OS Open USRN 2026-12 edition",
+  "coverage": "Great Britain: the 350 English, Scottish and Welsh councils. Northern Ireland's 11 councils are listed as not covered (Pointer is not an open product).",
+  "provenance": "derived",
+  "licence": "Open Government Licence v3.0",
+  "attribution": "Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026. This product contains data created and maintained by Scottish Local Government.",
+  "expectedCadence": "quarterly",
+  "retrieval": {
+    "method": "Read offline from the derived counts the online step committed (fetch-identifiers, GitHub Actions): point-in-polygon on the full-resolution BFE council boundaries in EPSG:27700, the edition that assigns stores (ADR-0020).",
+    "source": "https://api.os.uk/downloads/v1/products/OpenUPRN/downloads?area=GB&format=CSV&redirect (source md5 3289e7fdc073c99eaf8681d63e17e8c7, counts sha256 be95f3ec36d9…); https://api.os.uk/downloads/v1/products/OpenUSRN/downloads?area=GB&format=GeoPackage&redirect (source md5 fea54c72068a4fca659442b02130dee6, counts sha256 f2cf420ab98d…)",
+    "retrievedAt": "2026-12-30T17:59:14Z",
+    "notes": "A UPRN is counted in the council whose polygon contains its point; a USRN where a point on its line falls. Points in no council (at sea, outside the boundary edition) are counted as unassigned, never redistributed. Counts are of identifiers, not dwellings or households."
+  }
+}

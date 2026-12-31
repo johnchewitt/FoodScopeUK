@@ -1,0 +1,92 @@
+{
+  "snapshot": "2026-12-30",
+  "totals": {
+    "uprns": 41756118,
+    "uprnsAssigned": 41755216,
+    "uprnsUnassigned": 902,
+    "usrns": 1773769,
+    "usrnsAssigned": 1773757,
+    "usrnsUnassigned": 12
+  },
+  "byNation": {
+    "England": {
+      "uprns": 35772282,
+      "usrns": 1471131,
+      "councils": 296
+    },
+    "Scotland": {
+      "uprns": 3895336,
+      "usrns": 175189,
+      "councils": 32
+    },
+    "Wales": {
+      "uprns": 2087598,
+      "usrns": 127437,
+      "councils": 22
+    }
+  },
+  "unassignedShare": 2.2e-05,
+  "notCovered": [
+    "N09000001",
+    "N09000002",
+    "N09000003",
+    "N09000004",
+    "N09000005",
+    "N09000006",
+    "N09000007",
+    "N09000008",
+    "N09000009",
+    "N09000010",
+    "N09000011"
+  ],
+  "independentRecount": {
+    "E07000145": {
+      "name": "Great Yarmouth",
+      "uprn": {
+        "pipeline": 65613,
+        "recount": 65613
+      },
+      "usrn": {
+        "anyVertexInside": 3437,
+        "pipeline": 3408,
+        "whollyInside": 3372
+      }
+    },
+    "E08000003": {
+      "name": "Manchester",
+      "uprn": {
+        "pipeline": 364013,
+        "recount": 364013
+      },
+      "usrn": {
+        "anyVertexInside": 8561,
+        "pipeline": 8382,
+        "whollyInside": 8224
+      }
+    },
+    "S12000049": {
+      "name": "Glasgow City",
+      "uprn": {
+        "pipeline": 505097,
+        "recount": 505097
+      },
+      "usrn": {
+        "anyVertexInside": 7497,
+        "pipeline": 7355,
+        "whollyInside": 7243
+      }
+    },
+    "W06000015": {
+      "name": "Cardiff",
+      "uprn": {
+        "pipeline": 233221,
+        "recount": 233221
+      },
+      "usrn": {
+        "anyVertexInside": 5858,
+        "pipeline": 5792,
+        "whollyInside": 5721
+      }
+    }
+  }
+}

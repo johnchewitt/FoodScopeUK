@@ -5,7 +5,7 @@
   "description": "Addressable locations (OS Open UPRN, S39) and streets (OS Open USRN, S40) per Great Britain council, assigned point-in-polygon on the full-resolution BFE council boundaries in EPSG:27700 (ADR-0020, ADR-0028). Counts are of identifiers, not dwellings or households. Northern Ireland's councils are listed under notCovered: the products cover Great Britain only. Written by `foodscope-pipeline build-identifiers`.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "snapshot", "totals", "councils", "notCovered"],
+  "required": ["schemaVersion", "snapshot", "editions", "totals", "councils", "notCovered"],
   "properties": {
     "schemaVersion": {
       "type": "integer",
@@ -15,10 +15,26 @@
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
     },
+    "editions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uprns", "usrns"],
+      "description": "The month (YYYY-MM) Ordnance Survey gives each edition in its file name.",
+      "properties": {
+        "uprns": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "usrns": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        }
+      }
+    },
     "totals": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["uprns", "uprnsAssigned", "uprnsUnassigned", "usrnsAssigned"],
+      "required": ["uprns", "uprnsAssigned", "uprnsUnassigned", "usrns", "usrnsAssigned", "usrnsUnassigned"],
       "properties": {
         "uprns": {
           "type": "integer",
@@ -34,9 +50,19 @@
           "minimum": 0,
           "description": "Points in no council polygon (at sea, outside the boundary edition); never redistributed."
         },
+        "usrns": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Streets in the OS Open USRN edition (assigned + unassigned)."
+        },
         "usrnsAssigned": {
           "type": "integer",
           "minimum": 0
+        },
+        "usrnsUnassigned": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Streets whose point falls in no council polygon; never redistributed."
         }
       }
     },
