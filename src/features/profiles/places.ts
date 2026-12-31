@@ -105,6 +105,11 @@ export function floodExposure(
   };
 }
 
+/** Why a council can have more residents exposed with defences than without (36 do, December 2026). */
+export function moreExposedWithDefences(row: HazardFloodExposure["councils"][number]): boolean {
+  return (["any", "higher"] as const).some((k) => row.defended[k].population > row.undefended[k].population);
+}
+
 const LABELS: Record<PlaceKey, Base> = {
   uprns: { key: "uprns", label: "Addressable locations (UPRN)", shortLabel: "Addressable locations" },
   usrns: { key: "usrns", label: "Streets (USRN)", shortLabel: "Streets (USRN)" },
@@ -112,7 +117,7 @@ const LABELS: Record<PlaceKey, Base> = {
   flood: {
     key: "flood",
     label: "Residents exposed to flooding, defences working",
-    shortLabel: "Flood exposure",
+    shortLabel: "Flooding, defended",
   },
 };
 
@@ -197,6 +202,7 @@ export function placeFigures(c: CouncilRow, data: PlaceData): PlaceFigure[] {
         const row = doc.councils.find((r) => r.code === c.code);
         if (!row) return absent("flood", "Not in this edition of the data.");
         const e = floodExposure(row, "defended");
+        const without = floodExposure(row, "undefended");
         return {
           ...LABELS.flood,
           state: "ready",
@@ -204,7 +210,8 @@ export function placeFigures(c: CouncilRow, data: PlaceData): PlaceFigure[] {
           detail:
             e.share === null
               ? `${formatCount(e.areas)} small areas`
-              : `${formatShare(e.share)} of residents · defences working`,
+              : // The second state first: Boston has nobody exposed with defences and 92 % without.
+                `${formatShare(without.share)} if no defences · ${formatShare(e.share)} with them`,
         };
       },
     ),

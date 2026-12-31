@@ -84,7 +84,7 @@ John provided the CQC directory first and then the care directory with filters t
 
 ## Addendum — 31 December 2026: flood source changed to S45 (`stage/11-flood-extents`)
 
-Built locally from `main` (aff807d), with John's agreement. Not pushed. Decision and reasons: ADR-0029, third amendment.
+Built from `main` (aff807d), with John's agreement. Decision and reasons: ADR-0029, third amendment.
 
 **Built**
 - `fetch-hazards` downloads the national S45 geodatabase ZIP, checks its four layers and projection, tests every small area and keeps one row per exposed area. It recounts Great Yarmouth and York with GDAL's own filter while the file is in hand.
@@ -102,7 +102,18 @@ Built locally from `main` (aff807d), with John's agreement. Not pushed. Decision
 | Pipeline tests, unit and component tests, types, lint, format, banned imports, build | Pass |
 | Browser tests of the profile section, at desktop, tablet and phone widths, with axe | Pass; the flood figures in them are synthetic and exist only in the test |
 
+**First real fetch** (GitHub Actions run 52948090697, 31 December 2026, about 16 minutes): 3.0 GB, four layers, 2,201,238 polygons; both council recounts agree. National totals recounted from the fetched rows with separate code: 2,153,124 residents with defences working and 3,565,468 without.
+
+| Council | Defences working | Without defences |
+|---|---|---|
+| Great Yarmouth | 13,147 (13.2 %) | 8,645 (8.7 %) |
+| Boston | 0 | 64,661 (91.7 %) |
+| Kingston upon Hull | 40,420 (15.1 %) | 226,990 (85.0 %) |
+| York | 21,825 (10.8 %) | 20,654 (10.2 %) |
+| Manchester | 49,237 (8.9 %) | 49,237 (8.9 %) |
+
+**Changed after seeing the real figures:** the card shows both shares; zeros are explained; councils with more exposed with defences than without say why; the notes round residents as the figures do. The tests now use the real figures, and the synthetic ones are gone.
+
 **Not checked**
-- **The real file.** This sandbox cannot reach the Defra platform. Its size, the working of the link and the layer names in the file are confirmed only by the first run on GitHub (gate G22).
-- The rehearsal's outlines are not flood extents; its figures were deleted and mean nothing.
+- The figures against the Agency's own counts of people at risk by council (B93). The centroid test probably undercounts.
 - Safari, Firefox, a screen reader or a real phone.

@@ -72,7 +72,7 @@ Each source has an ID (`S01`…) used in code (`Indicator.sourceIds`), the manif
 | S42 | Flood Map for Planning, Flood Zones 2 and 3 (England) | Environment Agency | 🟡 not used (S45 instead) | — | R2 |
 | S43 | Risk of Flooding from Rivers and Sea (England) | Environment Agency | 🟡 not used (S45 instead) | — | R2 |
 | S44 | CQC care directory with filters, and CQC directory as fallback (England) | Care Quality Commission | ✅ (1 December 2026; 23 December 2026; provided by John) | Profiles | R2 |
-| S45 | Rivers and Sea defended and undefended flood risk extents, present day (England) | Environment Agency | 🟡 route recorded; first fetch to confirm (G22) | Profiles (not published yet) | R2 |
+| S45 | Rivers and Sea defended and undefended flood risk extents, present day (England) | Environment Agency | ✅ (fetched 31 December 2026, G22) | Profiles | R2 |
 
 ---
 
@@ -723,21 +723,24 @@ Care Quality Commission, OGL v3.0 with acknowledgement. John downloaded both CQC
 - **Meaning:** register facts, not occupancy, vacancies or need. CQC asks not to be quoted as the source of analysis made from its data; the figures are labelled Derived.
 - **Limits:** England only; CIW (Wales), Care Inspectorate (Scotland) and RQIA (NI) wait on verification (B83).
 
-### S45 — Rivers and Sea defended and undefended flood risk extents, present day (England) 🟡 (31 Dec 2026; first fetch to confirm, gate G22)
+### S45 — Rivers and Sea defended and undefended flood risk extents, present day (England) ✅ (fetched 31 Dec 2026, gate G22)
 
 Environment Agency, OGL v3.0, EPSG:27700. [data.gov.uk record](https://www.data.gov.uk/dataset/1589b7ec-2300-4028-9199-aa7cac4b0f68/rivers-and-sea-defended-and-undefended-flood-risk-extents-present-day); one national geodatabase ZIP (URL in `config/hazard_sources.json`). Updates are planned every three months.
 
-| Layer (product description, read 31 Dec 2026) | Defences | Yearly chance | In the figures |
+**Fetched:** 3,009,237,082 bytes, sha256 `74e2abce…f958`, 31 December 2026 10:30 UTC. Polygons: 510,650, 548,419, 554,037 and 588,132 in the order below, none without geometry. The file spells the layers with a small `defended_extents` and `undefended_extents`.
+
+| Layer (product description; the file agrees apart from case) | Defences | Yearly chance | In the figures |
 |---|---|---|---|
 | `Rivers_1in100_Sea_1in200_Defended_Extents` | Working as designed | 1 in 100 rivers, 1 in 200 sea | `defended.higher` |
 | `Rivers_1in1000_Sea_1in1000_Defended_Extents` | Working as designed | 1 in 1,000 | `defended.any`, with the one above |
 | `Rivers_1in100_Sea_1in200_Undefended_Extents` | Ignored | 1 in 100 rivers, 1 in 200 sea | `undefended.higher` |
 | `Rivers_1in1000_Sea_1in1000_Undefended_Extents` | Ignored | 1 in 1,000 | `undefended.any`, with the one above |
 
-- **Fields:** `Flood_source` (river, sea, undefined) is described for every layer. No field is used, so none needs verifying for the figures; the fetch records those found.
+- **Fields:** `flood_source` only. It is not used.
 - **Method:** per English council, the small areas and Census residents whose population-weighted centroid falls in the extent. An area in both likelihoods counts once. Centroids outside England are reported and left out. Areas in the likelier extent but not in the rarer one are reported (`notNested`) and stay in the figure.
 - **Meaning:** estimated exposure; the centroid stands for the whole area. Never a property-level or depth assessment, never a forecast.
-- **Limits:** rivers and the sea only, not surface water, groundwater or sewers. "Defended" models no failure; "undefended" is not a model of a breach. The Agency says not all rivers are mapped, so no extent does not mean no risk. England only (B84).
+- **Figures (31 December 2026):** of 33,755 small areas and 56,490,056 Census residents, 1,263 areas and 2,153,124 residents are exposed with defences working, and 2,103 areas and 3,565,468 without (1 in 1,000 or likelier). Seven areas are in the likelier defended extent and not the rarer one.
+- **Limits:** the centroid test probably undercounts people at the edges of an area (B93). Rivers and the sea only, not surface water, groundwater or sewers. "Defended" models no failure; "undefended" is not a model of a breach. The Agency says not all rivers are mapped, so no extent does not mean no risk. England only (B84).
 
 **Not used: Flood Risk Areas** (Environment Agency; John attached the geodatabase on 31 Dec 2026). 189 areas given priority for flood planning, 10 from 2011 and 179 from 2018, by river and sea (116) or surface water (73). They are not flood extents; the reasons are in ADR-0029, third amendment.
 

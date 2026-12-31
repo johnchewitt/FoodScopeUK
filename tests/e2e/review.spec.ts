@@ -333,10 +333,10 @@ test.describe("Key figures are never hidden", () => {
     await page.goto("./?m=profiles&lad=E08000003");
     await ready(page);
     const strip = page.locator(".kpi-strip");
-    // Five Stage 5 figures, care homes (Stage 11) and one card for the figures not published yet.
-    const last = page.locator(".kpi-card").nth(6);
-    await expect(page.locator(".kpi-card")).toHaveCount(7);
-    await expect(last).toContainText("3 figures", { timeout: 60_000 });
+    // Five Stage 5 figures, care homes and flooding (Stage 11), and one card for the figures not published yet.
+    const last = page.locator(".kpi-card").nth(7);
+    await expect(page.locator(".kpi-card")).toHaveCount(8);
+    await expect(last).toContainText("2 figures", { timeout: 60_000 });
     await expect(strip).toHaveAttribute("data-overflow-end", "true");
     await expect(strip).toHaveAttribute("tabindex", "0");
     await strip.focus();

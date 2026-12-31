@@ -311,7 +311,7 @@
     "publisher": "Environment Agency",
     "url": "https://www.data.gov.uk/dataset/1589b7ec-2300-4028-9199-aa7cac4b0f68/rivers-and-sea-defended-and-undefended-flood-risk-extents-present-day",
     "licence": "Open Government Licence v3.0",
-    "status": "to_verify",
-    "notes": "Land in England at risk of flooding from rivers or the sea in the present day, at two likelihoods (1 in 100 a year for rivers with 1 in 200 for the sea, and 1 in 1,000 for both), each with defences working as designed and with no defences. EPSG:27700; updates planned every three months. No depth, speed or duration, and no scenario in which a defence fails. The exposure dataset counts small areas by population-weighted centroid in extent: a stated approximation, never a property-level assessment. National geodatabase ZIP; not fetched yet (gate G22). (c) Environment Agency copyright and/or database right."
+    "status": "verified",
+    "notes": "Land in England at risk of flooding from rivers or the sea in the present day, at two likelihoods (1 in 100 a year for rivers with 1 in 200 for the sea, and 1 in 1,000 for both), each with defences working as designed and with no defences. EPSG:27700; updates planned every three months. No depth, speed or duration, and no scenario in which a defence fails. The exposure dataset counts small areas by population-weighted centroid in extent: a stated approximation, never a property-level assessment. National geodatabase ZIP of 3.0 GB, fetched 31 December 2026: 2.2 million polygons in four layers. Only the exposed small areas are kept. (c) Environment Agency copyright and/or database right."
   }
 ]

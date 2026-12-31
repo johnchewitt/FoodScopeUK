@@ -11,6 +11,7 @@ import {
   careHomeRateEngland,
   councilsBBox,
   floodExposure,
+  moreExposedWithDefences,
   placeFigures,
   type PlaceData,
 } from "./places";
@@ -29,6 +30,9 @@ const care = JSON.parse(
 const byCounty = JSON.parse(
   readRepoFile("tests/fixtures/care-homes-cqc-directory-2026-12-23.json"),
 ) as EstablishmentsCare;
+const flood = JSON.parse(
+  readRepoFile("public/data/snapshots/2026-12-31/hazard/flood-exposure.json"),
+) as HazardFloodExposure;
 const lad = JSON.parse(
   readRepoFile("public/data/snapshots/2026-10-24/local/lad-indicators.json"),
 ) as CouncilIndicators;
@@ -128,50 +132,48 @@ describe("placeFigures states", () => {
   });
 });
 
-describe("floodExposure", () => {
-  const n = (areas: number, population: number) => ({ areas, population });
-  const row = (population = 1000) => ({
-    code: "E08000003",
-    areas: 9,
-    population,
-    defended: { higher: n(1, 100), any: n(3, 175) },
-    undefended: { higher: n(4, 400), any: n(6, 650) },
+describe("flood exposure (S45, fetched 31 December 2026)", () => {
+  const published = { listed: true, doc: flood, error: null };
+  const row = (code: string) => flood.councils.find((r) => r.code === code)!;
+
+  it("covers every English council and adds up to England", () => {
+    expect(flood.councils).toHaveLength(296);
+    for (const d of ["defended", "undefended"] as const)
+      for (const k of ["higher", "any"] as const) {
+        const sum = flood.councils.reduce((n, r) => n + r[d][k].population, 0);
+        expect(sum).toBe(flood.totals[d][k].population);
+        expect(flood.councils.every((r) => r[d].higher.population <= r[d].any.population)).toBe(true);
+      }
+    // Recounted from the fetched rows by separate code.
+    expect(flood.totals.defended.any.population).toBe(2_153_124);
+    expect(flood.totals.undefended.any.population).toBe(3_565_468);
   });
-  const doc = (r: ReturnType<typeof row>): HazardFloodExposure => ({
-    schemaVersion: 2,
-    snapshot: "2026-12-31",
-    product: "Synthetic extents",
-    layers: [],
-    method: "synthetic",
-    totals: { ...r, notNested: { defended: 0, undefended: 0 }, outsideEngland: 0 },
-    councils: [r],
-    notCovered: { nations: [], reason: "synthetic" },
-  });
+
   it("reads each state of the defences on its own", () => {
-    expect(floodExposure(row(), "defended")).toEqual({ areas: 3, residents: 175, higher: 100, share: 0.175 });
-    expect(floodExposure(row(), "undefended")).toEqual({
-      areas: 6,
-      residents: 650,
-      higher: 400,
-      share: 0.65,
-    });
+    const gy = row("E07000145");
+    expect(floodExposure(gy, "defended")).toMatchObject({ areas: 7, residents: 13_147, higher: 0 });
+    expect(floodExposure(gy, "undefended")).toMatchObject({ areas: 5, residents: 8_645, higher: 8_645 });
+    expect(floodExposure(gy, "defended").share).toBeCloseTo(0.1318, 4);
+    expect(floodExposure({ ...gy, population: 0 }, "defended").share).toBeNull();
   });
-  it("handles a council with none exposed and one without residents", () => {
-    const dry = { ...row(), defended: { higher: n(0, 0), any: n(0, 0) } };
-    expect(floodExposure(dry, "defended")).toEqual({ areas: 0, residents: 0, higher: 0, share: 0 });
-    expect(floodExposure(row(0), "defended").share).toBeNull();
+
+  it("marks the councils with more residents exposed with defences than without", () => {
+    expect(moreExposedWithDefences(row("E07000145"))).toBe(true); // Great Yarmouth
+    expect(moreExposedWithDefences(row("E07000136"))).toBe(false); // Boston
   });
-  it("leads with defences working, and both figures say what they assume", () => {
-    const d = doc(row());
-    const f = figure("E08000003", "flood", data({ flood: { listed: true, doc: d, error: null } }));
+
+  it("the card gives both states, so that a zero with defences never stands alone (Boston)", () => {
+    const f = figure("E07000136", "flood", data({ flood: published }));
     if (f.state !== "ready") throw new Error("not ready");
-    expect(f.indicator.value).toBe(175);
-    const without = floodResidentsIndicator(
-      council("E08000003"),
-      d,
-      floodExposure(row(), "undefended"),
-      "undefended",
-    );
+    expect(f.indicator.value).toBe(0);
+    expect(f.detail).toBe("91.7 % if no defences · 0.0 % with them");
+  });
+
+  it("both figures say what they assume, with complete provenance", () => {
+    const c = council("E07000145");
+    const f = figure(c.code, "flood", data({ flood: published }));
+    if (f.state !== "ready") throw new Error("not ready");
+    const without = floodResidentsIndicator(c, flood, floodExposure(row(c.code), "undefended"), "undefended");
     for (const i of [f.indicator, without]) {
       expect(provenanceProblems(i)).toEqual([]);
       expect(i.sourceIds).toContain("S45");

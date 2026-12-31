@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:19:00Z",
+  "generatedAt": "2026-12-31T10:43:45Z",
   "generator": "foodscope-pipeline 0.1.0",
-  "snapshotId": "2026-12-30",
+  "snapshotId": "2026-12-31",
   "snapshots": {
     "areas": "2026-10-25",
     "context": "2026-10-26",
     "establishments": "2026-12-30",
+    "hazard": "2026-12-31",
     "local": "2026-10-24",
     "register": "2026-10-24",
     "risk": "2026-10-25",
@@ -206,6 +207,33 @@
         "source": "https://www.cqc.org.uk/about-us/transparency/using-cqc-data (sha256 80fdc6e85c4a…)",
         "retrievedAt": "2026-12-30T12:19:00Z",
         "notes": "Register facts, not occupancy. A home registered by two providers counts once; dormant homes are included. 4 homes have no usable location in the file and are in no council's figure."
+      }
+    },
+    {
+      "id": "hazard.flood_exposure",
+      "title": "Small areas and residents exposed to flooding from rivers and the sea, per English council",
+      "role": "statistical",
+      "path": "snapshots/2026-12-31/hazard/flood-exposure.json",
+      "format": "json",
+      "schemaId": "hazard-flood-exposure",
+      "sha256": "88cf0b7826f820d66a9f7982d1dc595df57e4ff278f3de00237e9e50f3440959",
+      "bytes": 69096,
+      "sourceIds": [
+        "S15",
+        "S18",
+        "S45"
+      ],
+      "referencePeriod": "Present day, extents retrieved 2026-12-31; Census 2021 small areas",
+      "coverage": "England; Scotland, Wales and Northern Ireland listed as not covered",
+      "provenance": "derived",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "© Environment Agency copyright and/or database right 2026. All rights reserved.",
+      "expectedCadence": "quarterly",
+      "retrieval": {
+        "method": "The online step (fetch-hazards) tested every small-area centroid (scenario family) against the national extents and kept the result; the figures are built from it offline.",
+        "source": "https://environment.data.gov.uk/api/file/download?fileDataSetId=2bd9e146-ec42-4453-878d-ba9a95d7543f&fileName=Rivers_and_Sea_defended_and_undefended_flood_risk_extents_present_day.gdb.zip (sha256 74e2abceddea…)",
+        "retrievedAt": "2026-12-31T10:43:45Z",
+        "notes": "Centroid-in-extent: the population-weighted centroid stands for the area, as the Scenario Lab's straight-line distances do. Defended extents assume defences work as designed; undefended ones ignore them. Not a property-level or depth assessment."
       }
     },
     {
@@ -1413,8 +1441,8 @@
       "publisher": "Environment Agency",
       "url": "https://www.data.gov.uk/dataset/1589b7ec-2300-4028-9199-aa7cac4b0f68/rivers-and-sea-defended-and-undefended-flood-risk-extents-present-day",
       "licence": "Open Government Licence v3.0",
-      "status": "to_verify",
-      "notes": "Land in England at risk of flooding from rivers or the sea in the present day, at two likelihoods (1 in 100 a year for rivers with 1 in 200 for the sea, and 1 in 1,000 for both), each with defences working as designed and with no defences. EPSG:27700; updates planned every three months. No depth, speed or duration, and no scenario in which a defence fails. The exposure dataset counts small areas by population-weighted centroid in extent: a stated approximation, never a property-level assessment. National geodatabase ZIP; not fetched yet (gate G22). (c) Environment Agency copyright and/or database right."
+      "status": "verified",
+      "notes": "Land in England at risk of flooding from rivers or the sea in the present day, at two likelihoods (1 in 100 a year for rivers with 1 in 200 for the sea, and 1 in 1,000 for both), each with defences working as designed and with no defences. EPSG:27700; updates planned every three months. No depth, speed or duration, and no scenario in which a defence fails. The exposure dataset counts small areas by population-weighted centroid in extent: a stated approximation, never a property-level assessment. National geodatabase ZIP of 3.0 GB, fetched 31 December 2026: 2.2 million polygons in four layers. Only the exposed small areas are kept. (c) Environment Agency copyright and/or database right."
     }
   ]
 }

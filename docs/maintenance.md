@@ -9,7 +9,7 @@ How to keep FOODSCOPE UK current and deployed (Stage 8 deliverable). Commands ar
 | Monthly, after HMRC's release (usually mid-month) | Trade data: new month, revisions of provisional months | §2 |
 | When a source publishes a new edition | Stores (GEOLYTIX), population (ONS mid-year), PPFI, IoD, Defra balances, DfT ports, UKFSR, water stress | §3 |
 | Quarterly (OS Open UPRN) / monthly (OS Open USRN), with each Release 2 data branch | Identifier counts per council: push a `data/**` branch with `SET: identifiers`, then `build-identifiers` and `publish` by pull request (ADR-0028) | §3 |
-| Quarterly (S45, once G22 clears) | Flood exposure: `data/**` branch with `SET: hazards`, then `build-hazards` and `publish` by pull request (ADR-0029) | §3 |
+| Quarterly (S45) | Flood exposure: `data/**` branch with `SET: hazards`, then `build-hazards` and `publish` by pull request (ADR-0029) | §3 |
 | Monthly (CQC) | Care homes: download the **care directory with filters** (.ods) from CQC's "Using CQC data" page, then `extract-cqc --file <ods> --received-at <time>`, `build-establishments --edition <its date>` and `publish`, by pull request. If it is late, the CQC directory (.csv) works with the same commands, but gives counties instead of districts and no beds | §3 |
 | Before the key expires (at most yearly) | ArcGIS API key rotation | `docs/setup/arcgis-api-key.md` §5 |
 | Monthly, and before any release | Dependency audit and updates | §5 |

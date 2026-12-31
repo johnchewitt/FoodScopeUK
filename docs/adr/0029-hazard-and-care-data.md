@@ -99,3 +99,13 @@ John provided CQC's care directory with filters the same day. Decisions:
 - **GDAL's `ONLY_CCW` shortcut for complex polygons is not used**: on the Flood Risk Areas it changes the total area by 7 %. The default took under a second for one polygon of 120,000 rings.
 
 **Consequences.** `hazard-flood-exposure` is schema version 2; no version 1 file was ever published. S45 says nothing about depth, speed, surface water or groundwater. The product description also describes a 1 in 30 layer with defences, which the download page does not list; if the file holds it, the fetch's schema record will say so. Gate G22 closes when the first run on GitHub succeeds.
+
+## Fourth amendment — 31 December 2026 (the real extents)
+
+The first run on GitHub fetched the national file the same day: 3.0 GB, 2,201,238 polygons in the four expected layers, about 16 minutes. Both council recounts agreed. The product description's 1 in 30 layer is not in the file.
+
+Real figures changed how the two states are shown:
+- **The card gives both shares.** Boston has nobody exposed with defences working and 92 % of residents without. A zero on its own would mislead.
+- **A zero is explained** and never reads as "no risk": 49 councils have none with defences working, 33 without.
+- **More exposed with defences than without** is true, at one level of chance or both, for 36 councils, Great Yarmouth among them (13,147 residents against 8,645 at 1 in 1,000). The two sets of extents are modelled separately, and defences can send water elsewhere. The profile says so where it happens. This is why the two are never subtracted.
+- **The figures probably undercount.** The centroid test misses people at the edge of an area whose centre is dry. The Agency publishes its own counts of people at risk by local authority (RoFRS Key Summary Information); comparing with them is B93.

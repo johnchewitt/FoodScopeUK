@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Places, streets and care in Local Authority Profiles (Release 2, Stages 10 and 11; review of 30
- * December 2026) against the published care homes (CQC care directory with filters, 1 December 2026).
+ * December 2026) against the published care homes (CQC care directory with filters, 1 December 2026)
+ * and flood exposure (S45, fetched 31 December 2026).
  * The expected counts were recounted from the provided file without pipeline or app code
  * (docs/reviews). The county figures use the build of CQC's weekly directory (the fallback, 23
  * December 2026), served in place of the published file.
@@ -125,7 +126,7 @@ test("every key figure can be reached with a mouse at 1366 px", async ({ page })
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("./?m=profiles&lad=E08000003");
   const last = kpis(page).getByRole("article", { name: "Not published yet" });
-  await expect(last).toContainText("3 figures", { timeout: 30_000 });
+  await expect(last).toContainText("2 figures", { timeout: 30_000 });
   const more = page.getByRole("button", { name: "More key figures" });
   await expect(more).toBeVisible();
   // The button goes once the last card shows, perhaps between the check and the click on a slow runner.
@@ -191,45 +192,6 @@ for (const vp of [
   });
 }
 
-/**
- * Flood exposure (S45). No Environment Agency figures are published yet (gate G22), so the page is
- * given an obviously synthetic document: round numbers, the same for both councils.
- */
-async function useSyntheticFlood(page: Page) {
-  const count = (areas: number, population: number) => ({ areas, population });
-  const exposed = {
-    defended: { higher: count(1, 1000), any: count(2, 2000) },
-    undefended: { higher: count(3, 3000), any: count(5, 5000) },
-  };
-  const row = { areas: 10, population: 10000, ...exposed };
-  const path = "snapshots/2000-01-01/hazard/flood-exposure.json";
-  const doc = {
-    schemaVersion: 2,
-    snapshot: "2000-01-01",
-    product: "Synthetic extents",
-    layers: [],
-    method: "synthetic",
-    totals: { ...row, notNested: { defended: 0, undefended: 0 }, outsideEngland: 0 },
-    councils: ["E07000145", "E08000003"].map((code) => ({ code, ...row })),
-    notCovered: { nations: [], reason: "synthetic" },
-  };
-  await page.route(`**/${path}`, (route) => route.fulfill({ json: doc }));
-  await page.route("**/data/manifest.json", async (route) => {
-    const manifest = await (await route.fetch()).json();
-    const like = manifest.datasets.find((d: { id: string }) => d.id === "establishments.care_homes");
-    manifest.snapshots.hazard = "2000-01-01";
-    manifest.datasets.push({
-      ...like,
-      id: "hazard.flood_exposure",
-      title: "Synthetic flood exposure",
-      path,
-      schemaId: "hazard-flood-exposure",
-      sourceIds: ["S45"],
-    });
-    await route.fulfill({ json: manifest });
-  });
-}
-
 for (const vp of [
   { name: "desktop", width: 1920, height: 1080 },
   { name: "phone", width: 390, height: 844 },
@@ -238,7 +200,6 @@ for (const vp of [
     page,
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await useSyntheticFlood(page);
     await page.goto("./?m=profiles&lad=E07000145");
     await mapReady(page);
     if (vp.name === "phone") await page.locator("header button[aria-controls=insights-panel]").click();
@@ -246,9 +207,10 @@ for (const vp of [
     await expect(section).toContainText("Residents exposed to flooding, defences working", {
       timeout: 30_000,
     });
-    await expect(section).toContainText("20.0 % of residents. 1,000 of them");
+    await expect(section).toContainText("13.2 % of residents. None of them");
     await expect(section).toContainText("Residents exposed to flooding, without defences");
-    await expect(section).toContainText("50.0 % of residents. 3,000 of them");
+    await expect(section).toContainText("8.7 % of residents. All of them");
+    await expect(section).toContainText("more residents are exposed with defences than without");
     await expect(section).not.toContainText("protected");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
     expect(await section.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
@@ -263,13 +225,12 @@ for (const vp of [
 }
 
 test("comparison: flood exposure in both states, with shares", async ({ page }) => {
-  await useSyntheticFlood(page);
   await page.goto("./?m=profiles&lad=E07000145&cmp=E08000003,N09000003&view=compare");
   const table = page.getByRole("table", { name: "Council comparison" });
   const working = table.getByRole("row", { name: /^Residents exposed to flooding, defences working/ });
-  await expect(working).toContainText("20.0 % of residents", { timeout: 40_000 });
+  await expect(working).toContainText("13.2 % of residents", { timeout: 40_000 });
   await expect(working).toContainText("Data unavailable"); // Belfast
   await expect(
     table.getByRole("row", { name: /^Residents exposed to flooding, without defences/ }),
-  ).toContainText("50.0 % of residents");
+  ).toContainText("8.7 % of residents");
 });

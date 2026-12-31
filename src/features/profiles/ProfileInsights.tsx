@@ -72,6 +72,7 @@ import {
   careHomeRateEngland,
   councilsBBox,
   floodExposure,
+  moreExposedWithDefences,
   placeFigures,
   type FloodExposure,
 } from "./places";
@@ -244,9 +245,11 @@ function Overview({ c }: { c: CouncilRow }) {
   );
 }
 
-/** The part of the exposure at the likelier level, with the whole as a share of residents. */
-const higherHint = (e: FloodExposure) =>
-  `${e.share === null ? "" : `${formatShare(e.share)} of residents. `}${formatCount(e.higher)} of them where the yearly chance is at least 1 in 100 from rivers or 1 in 200 from the sea.`;
+/** The share, and the part of the exposure at the likelier level. Zero is explained, never "no risk". */
+const floodHint = (e: FloodExposure) =>
+  e.residents === 0
+    ? "No small area has its centre of population in these extents. That does not mean no risk."
+    : `${e.share === null ? "" : `${formatShare(e.share)} of residents. `}${e.higher === 0 ? "None" : e.higher === e.residents ? "All" : formatPopulation(e.higher, "authority")} of them where the yearly chance is at least 1 in 100 from rivers or 1 in 200 from the sea.`;
 
 const formatBeds = (rate: number | null) => formatByUnit(rate, "care home beds per 10,000 residents");
 
@@ -312,7 +315,7 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
                 f.key === "care" && a && a.nursing !== null
                   ? `${formatCount(a.nursing)} of them provide nursing care.${a.dormant ? ` ${formatCount(a.dormant)} dormant: registered but not in use.` : ""}`
                   : f.key === "flood" && flood
-                    ? higherHint(floodExposure(flood, "defended"))
+                    ? floodHint(floodExposure(flood, "defended"))
                     : undefined
               }
             />
@@ -327,7 +330,11 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
               floodExposure(flood, "undefended"),
               "undefended",
             )}
-            hint={higherHint(floodExposure(flood, "undefended"))}
+            hint={`${floodHint(floodExposure(flood, "undefended"))}${
+              moreExposedWithDefences(flood)
+                ? " Here more residents are exposed with defences than without, at one level of chance or both. The Environment Agency maps the two separately, from models that can differ, and defences can send water elsewhere."
+                : ""
+            }`}
           />
         )}
         {doc && a && (
