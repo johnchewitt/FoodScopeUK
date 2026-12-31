@@ -83,3 +83,19 @@ John provided CQC's care directory with filters the same day. Decisions:
 - **CQC's authority name checks the coordinates.** A build with more than 0.1 % of homes outside it stops.
 - **The file is read row by row** (`ods.iter_sheets`): its content is 446 MB of XML. No dependency was added.
 - **UPRNs are kept but not used.** They would link homes to S39 in Stage 12.
+
+## Third amendment — 31 December 2026 (flood extents with and without defences replace RoFRS)
+
+**Context.** John provided the Environment Agency's *Flood Risk Areas*. They are places given priority for flood planning (2011 and 2018), not flood extents, and the Agency says they are not suitable for other flood mapping. Tested on the published small areas, the 2018 areas would show nobody exposed in 132 of England's 296 councils (Manchester among them) and everybody exposed in 30, because the surface water areas follow whole cities. They are not used. RoFRS (S43) is still offered by area of interest, with no national file listed. The Agency's *Rivers and Sea defended and undefended flood risk extents - present day* (S45) does list one: a national geodatabase ZIP. John agreed to use it.
+
+**Decision.**
+- **S45 is the source; S42 and S43 are disabled.** The URL comes from the data.gov.uk record and the four layer names from the Agency's product description. The first fetch confirms both: a layer that is missing, or in another projection, stops the run, which still records what the file holds.
+- **Two states of the defences, two likelihoods.** `higher` is 1 in 100 a year for rivers with 1 in 200 for the sea; `any` adds the 1 in 1,000 extent. High, Medium, Low and Very Low are RoFRS's bands and are no longer used: S45 does not measure them, and mapping one to the other would invent a comparison.
+- **The profile leads with defences working**, because it describes a council as it is now. The figure without defences sits below it, for Scenario E and evacuation planning.
+- **The two are never subtracted.** A defence can send water elsewhere, and "without defences" is not a model of one failing. The difference is not a number of people protected.
+- **The original file is never committed**, whatever its size. The online step keeps its checksum, its layers and fields, and one row per exposed small area. `--extent-file` and the 80 MB rule are gone.
+- **The recount is part of the fetch.** The file is only in hand then, so Great Yarmouth (coastal) and York (inland) are counted again with GDAL's own spatial filter, and a difference stops the run.
+- **Geodatabase ZIPs open with or without their folder.** The Agency's Flood Risk Areas ZIP has none, and the merged code accepted only GeoPackage and shapefile. It also took the file's name from the wrong part of the URL.
+- **GDAL's `ONLY_CCW` shortcut for complex polygons is not used**: on the Flood Risk Areas it changes the total area by 7 %. The default took under a second for one polygon of 120,000 rings.
+
+**Consequences.** `hazard-flood-exposure` is schema version 2; no version 1 file was ever published. S45 says nothing about depth, speed, surface water or groundwater. The product description also describes a 1 in 30 layer with defences, which the download page does not list; if the file holds it, the fetch's schema record will say so. Gate G22 closes when the first run on GitHub succeeds.

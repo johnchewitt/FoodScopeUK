@@ -2,22 +2,37 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://johnchewitt.github.io/FoodScopeUK/schemas/hazard-flood-exposure.schema.json",
   "title": "HazardFloodExposure",
-  "description": "Small areas and Census residents whose population-weighted centroid falls in an EA Risk of Flooding from Rivers and Sea extent, per English council and risk band (S43; ADR-0029). Centroid-in-extent is a stated approximation; not a property-level or depth assessment. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-hazards`.",
+  "description": "Small areas and Census residents whose population-weighted centroid falls in the Environment Agency's present-day flood extents for rivers and the sea, per English council, with defences working as designed and with no defences (S45; ADR-0029 and its amendment of 31 December 2026). Centroid-in-extent is a stated approximation; not a property-level or depth assessment. The two states of the defences are not subtracted from each other. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-hazards`.",
   "type": "object",
   "additionalProperties": false,
   "definitions": {
-    "BandCount": {
+    "Count": {
       "type": "object",
       "additionalProperties": false,
       "required": ["areas", "population"],
       "properties": {
         "areas": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         },
         "population": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "Exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["higher", "any"],
+      "properties": {
+        "higher": {
+          "$ref": "#/definitions/Count",
+          "description": "In the 1 in 100 a year (rivers) or 1 in 200 (sea) extent."
+        },
+        "any": {
+          "$ref": "#/definitions/Count",
+          "description": "In that extent or the 1 in 1,000 a year extent; each area once."
         }
       }
     }
@@ -26,8 +41,7 @@
     "schemaVersion",
     "snapshot",
     "product",
-    "bandField",
-    "bands",
+    "layers",
     "method",
     "totals",
     "councils",
@@ -36,7 +50,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 1
+      "const": 2
     },
     "snapshot": {
       "type": "string",
@@ -45,17 +59,31 @@
     "product": {
       "type": "string"
     },
-    "bandField": {
-      "type": "string",
-      "description": "The band column actually found in the extents file."
-    },
-    "bands": {
+    "layers": {
       "type": "array",
+      "description": "The extent layers read, as named in the file.",
       "items": {
-        "type": "string",
-        "enum": ["High", "Medium", "Low", "Very Low"]
-      },
-      "description": "Band values present in the data, most severe first."
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["defences", "likelihood", "layer", "features"],
+        "properties": {
+          "defences": {
+            "type": "string",
+            "enum": ["defended", "undefended"]
+          },
+          "likelihood": {
+            "type": "string",
+            "enum": ["higher", "lower"]
+          },
+          "layer": {
+            "type": "string"
+          },
+          "features": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
     },
     "method": {
       "type": "string"
@@ -63,9 +91,9 @@
     "totals": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["smallAreas", "population", "flagged", "multiBand", "outsideEngland"],
+      "required": ["areas", "population", "defended", "undefended", "notNested", "outsideEngland"],
       "properties": {
-        "smallAreas": {
+        "areas": {
           "type": "integer",
           "minimum": 0,
           "description": "England's small areas."
@@ -75,19 +103,32 @@
           "minimum": 0,
           "description": "Census residents of those areas."
         },
-        "flagged": {
-          "type": "integer",
-          "minimum": 0
+        "defended": {
+          "$ref": "#/definitions/Exposure"
         },
-        "multiBand": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Centroids in more than one band, counted once under the most severe."
+        "undefended": {
+          "$ref": "#/definitions/Exposure"
+        },
+        "notNested": {
+          "type": "object",
+          "description": "Areas in the likelier extent but not in the rarer one, which should contain it.",
+          "additionalProperties": false,
+          "required": ["defended", "undefended"],
+          "properties": {
+            "defended": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "undefended": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         },
         "outsideEngland": {
           "type": "integer",
           "minimum": 0,
-          "description": "Flags on non-English centroids (border artefacts), reported and excluded."
+          "description": "Centroids outside England that fall in an extent (artefacts of the product's edge), reported and excluded."
         }
       }
     },
@@ -97,7 +138,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "areas", "population", "bands"],
+        "required": ["code", "areas", "population", "defended", "undefended"],
         "properties": {
           "code": {
             "type": "string",
@@ -113,23 +154,11 @@
             "minimum": 0,
             "description": "Census residents of all the council's small areas (the denominator)."
           },
-          "bands": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "High": {
-                "$ref": "#/definitions/BandCount"
-              },
-              "Medium": {
-                "$ref": "#/definitions/BandCount"
-              },
-              "Low": {
-                "$ref": "#/definitions/BandCount"
-              },
-              "Very Low": {
-                "$ref": "#/definitions/BandCount"
-              }
-            }
+          "defended": {
+            "$ref": "#/definitions/Exposure"
+          },
+          "undefended": {
+            "$ref": "#/definitions/Exposure"
           }
         }
       }

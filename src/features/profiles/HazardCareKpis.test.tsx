@@ -23,28 +23,26 @@ const baseFiles: Record<string, string> = {
 
 // The care homes are the committed CQC data. The flood figures are an obviously synthetic fixture
 // for Manchester (E08000003): no Environment Agency data has been fetched yet (gate G22).
-const FLOOD_PATH = "snapshots/2026-12-29/hazard/flood-exposure.json";
+const FLOOD_PATH = "snapshots/2026-12-31/hazard/flood-exposure.json";
+const exposed = {
+  defended: { higher: { areas: 2, population: 3400 }, any: { areas: 3, population: 4000 } },
+  undefended: { higher: { areas: 4, population: 7000 }, any: { areas: 6, population: 10000 } },
+};
 const floodDoc = {
-  schemaVersion: 1,
-  snapshot: "2026-12-29",
-  product: "Risk of Flooding from Rivers and Sea (RoFRS)",
-  bandField: "prob_4band",
-  bands: ["High", "Low", "Very Low"],
+  schemaVersion: 2,
+  snapshot: "2026-12-31",
+  product: "Synthetic extents",
+  layers: [],
   method: "synthetic fixture",
-  totals: { smallAreas: 10, population: 40000, flagged: 8, multiBand: 1, outsideEngland: 0 },
-  councils: [
-    {
-      code: "E08000003",
-      areas: 10,
-      population: 40000,
-      bands: {
-        High: { areas: 2, population: 3400 },
-        Low: { areas: 1, population: 600 },
-        "Very Low": { areas: 5, population: 9000 },
-      },
-    },
-  ],
-  notCovered: { nations: ["Scotland", "Wales", "Northern Ireland"], reason: "RoFRS covers England." },
+  totals: {
+    areas: 10,
+    population: 40000,
+    ...exposed,
+    notNested: { defended: 0, undefended: 0 },
+    outsideEngland: 0,
+  },
+  councils: [{ code: "E08000003", areas: 10, population: 40000, ...exposed }],
+  notCovered: { nations: ["Scotland", "Wales", "Northern Ireland"], reason: "England only." },
 };
 
 function dataset(id: string, path: string, schemaId: string, title: string, bytes: number) {
@@ -57,7 +55,7 @@ function dataset(id: string, path: string, schemaId: string, title: string, byte
     schemaId,
     sha256: "0".repeat(64),
     bytes,
-    sourceIds: ["S43"],
+    sourceIds: ["S45"],
     referencePeriod: "synthetic fixture",
     coverage: "England",
     provenance: "derived",
@@ -67,7 +65,7 @@ function dataset(id: string, path: string, schemaId: string, title: string, byte
     retrieval: {
       method: "test fixture",
       source: "synthetic",
-      retrievedAt: "2026-12-29T12:00:00Z",
+      retrievedAt: "2026-12-31T12:00:00Z",
       notes: "Obviously synthetic unit-test fixture.",
     },
   };
@@ -78,7 +76,7 @@ function manifestWithFlood(): string {
     snapshots: Record<string, string>;
     datasets: unknown[];
   };
-  manifest.snapshots.hazard = "2026-12-29";
+  manifest.snapshots.hazard = "2026-12-31";
   manifest.datasets.push(
     dataset(
       "hazard.flood_exposure",
@@ -194,18 +192,34 @@ describe("Profile care homes (CQC, real data) and flood exposure (Stage 11)", { 
     }
   });
 
-  it("flood exposure leaves out the Very Low band and is read as a share of residents", async () => {
+  it("flood exposure is shown with defences working and without, each as a share of residents", async () => {
     stubFetch(withFlood);
     renderAt("?m=profiles&lad=E08000003");
     const card = await within(kpis()).findByRole(
       "article",
-      { name: "Residents exposed to flooding (RoFRS)" },
+      { name: "Residents exposed to flooding, defences working" },
       { timeout: 20_000 },
     );
-    // 3,400 (High) + 600 (Low) of 40,000; the 9,000 in Very Low are not counted.
     expect(await within(card).findByText("4,000", {}, { timeout: 20_000 })).toBeInTheDocument();
-    expect(card).toHaveTextContent(/10\.0 % of residents · estimated exposure/);
-    expect(places()).toHaveTextContent(/3,400 where the chance is 1 % or more/);
+    expect(card).toHaveTextContent(/10\.0 % of residents · defences working/);
+    expect(places()).toHaveTextContent(
+      /3,400 of them where the yearly chance is at least 1 in 100 from rivers/,
+    );
+    expect(places()).toHaveTextContent(/without defences.*10,000.*25\.0 % of residents\. 7,000 of them/);
+    // Never a difference between the two, which would read as people protected.
+    expect(places()).not.toHaveTextContent("6,000");
+  });
+
+  it("the comparison gives both states with shares, and the gap for a nation the data omits", async () => {
+    stubFetch(withFlood);
+    renderAt("?m=profiles&lad=E08000003&cmp=S12000036");
+    await within(kpis()).findByText("4,000", {}, { timeout: 20_000 });
+    await userEvent.click(screen.getAllByRole("button", { name: /compar/i })[0]!);
+    const row = (name: RegExp) => screen.getByRole("rowheader", { name }).closest("tr")!;
+    expect(await screen.findByRole("rowheader", { name: /flooding, defences working/ })).toBeInTheDocument();
+    expect(row(/flooding, defences working/)).toHaveTextContent(/4,000.*10\.0 % of residents/);
+    expect(row(/flooding, without defences/)).toHaveTextContent(/10,000.*25\.0 % of residents/);
+    expect(row(/flooding, without defences/)).toHaveTextContent(/Data unavailable/);
   });
 
   it("says flood exposure is not published yet, in plain words", async () => {

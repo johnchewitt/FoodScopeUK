@@ -45,6 +45,7 @@ import {
   concentrationIndicator,
   decileShareIndicator,
   densityIndicator,
+  floodResidentsIndicator,
   hhiIndicator,
   landAreaIndicator,
   nationalTopShareIndicator,
@@ -72,6 +73,7 @@ import {
   councilsBBox,
   floodExposure,
   placeFigures,
+  type FloodExposure,
 } from "./places";
 import { useNationalContext, useProfile, type ProfileData } from "./useProfile";
 
@@ -242,6 +244,10 @@ function Overview({ c }: { c: CouncilRow }) {
   );
 }
 
+/** The part of the exposure at the likelier level, with the whole as a share of residents. */
+const higherHint = (e: FloodExposure) =>
+  `${e.share === null ? "" : `${formatShare(e.share)} of residents. `}${formatCount(e.higher)} of them where the yearly chance is at least 1 in 100 from rivers or 1 in 200 from the sea.`;
+
 const formatBeds = (rate: number | null) => formatByUnit(rate, "care home beds per 10,000 residents");
 
 /**
@@ -306,12 +312,24 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
                 f.key === "care" && a && a.nursing !== null
                   ? `${formatCount(a.nursing)} of them provide nursing care.${a.dormant ? ` ${formatCount(a.dormant)} dormant: registered but not in use.` : ""}`
                   : f.key === "flood" && flood
-                    ? `${formatCount(floodExposure(flood).higher)} where the chance is 1 % or more in any year (High or Medium).`
+                    ? higherHint(floodExposure(flood, "defended"))
                     : undefined
               }
             />
           );
         })}
+        {p.flood.doc && flood && (
+          <Row
+            label="Residents exposed to flooding, without defences"
+            indicator={floodResidentsIndicator(
+              c,
+              p.flood.doc,
+              floodExposure(flood, "undefended"),
+              "undefended",
+            )}
+            hint={higherHint(floodExposure(flood, "undefended"))}
+          />
+        )}
         {doc && a && (
           <Row
             label={`Care homes per 10,000 residents${county ? `, ${county.name} county` : ""}`}

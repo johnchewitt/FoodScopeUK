@@ -11,7 +11,7 @@ import type { HazardFloodExposure } from "@/types/generated/hazard-flood-exposur
 import type { IdentifiersCouncilCounts } from "@/types/generated/identifiers-council-counts";
 import type { Indicator } from "@/types/indicator";
 import type { CouncilRow } from "./model";
-import type { CareAuthority, FloodExposure } from "./places";
+import type { CareAuthority, Defences, FloodExposure } from "./places";
 
 export const STORES_PERIOD = "June 2026 (GEOLYTIX v46)";
 export const POPULATION_PERIOD = "Mid-2025";
@@ -424,7 +424,7 @@ export function usrnsIndicator(
   };
 }
 
-/** Release 2, Stage 11: CQC care homes (S44) and EA flood exposure (S43) — England only. */
+/** Release 2, Stage 11: CQC care homes (S44) and EA flood exposure (S45) — England only. */
 function careCoverage(c: CouncilRow, a: CareAuthority): string {
   return a.tier === "county" ? `${a.name} county, which includes ${c.name}` : area(c);
 }
@@ -530,17 +530,19 @@ export function floodResidentsIndicator(
   c: CouncilRow,
   doc: HazardFloodExposure,
   e: FloodExposure,
+  defences: Defences,
 ): Indicator<number> {
+  const working = defences === "defended";
   return {
-    id: "profile.flood_residents",
-    label: "Residents exposed to flooding (RoFRS)",
+    id: working ? "profile.flood_residents" : "profile.flood_residents_undefended",
+    label: `Residents exposed to flooding, ${working ? "defences working" : "without defences"}`,
     value: e.residents,
     unit: "residents",
     provenance: "derived",
-    sourceIds: ["S43", "S15", "S18"],
-    referencePeriod: `${doc.product}, snapshot ${doc.snapshot}; Census 2021 small areas`,
+    sourceIds: ["S45", "S15", "S18"],
+    referencePeriod: `EA flood extents, present day (fetched ${formatDay(doc.snapshot)}); Census 2021`,
     coverage: area(c),
-    method: `Census residents of the ${formatCount(e.areas)} small areas whose population-weighted centroid falls where the chance of flooding from rivers or the sea is 0.1 % or more in any year (High, Medium or Low). The centroid stands for the whole area. Estimated exposure: not a property-level or depth assessment, and never a forecast. England only.`,
+    method: `Census residents of the ${formatCount(e.areas)} small areas whose population-weighted centroid falls in the Environment Agency's present-day 1 in 1,000 a year flood extent for rivers and the sea, or in the likelier 1 in 100 (rivers) or 1 in 200 (sea) extent. ${working ? "Flood defences are assumed to work as designed; a defence that fails is not modelled." : "Flood defences are ignored, as if there were none; this is not a model of one failing."} The centroid stands for the whole area. Estimated exposure: not a property-level or depth assessment, and never a forecast. England only.`,
     scope: "local",
   };
 }

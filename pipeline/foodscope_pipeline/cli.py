@@ -115,13 +115,12 @@ def main(argv: list[str] | None = None) -> int:
 
     fh = sub.add_parser("fetch-hazards", help="ONLINE: only on GitHub Actions — download the verified EA flood extent sources (config/hazard_sources.json; refuses to run while a route is unverified, gate G22) into pipeline/raw/ea/<snapshot>/ (ADR-0029)")
     fh.add_argument("--snapshot", default=None, help="snapshot id YYYY-MM-DD (default: today, UTC)")
-    fh.add_argument("--scenario-snapshot", required=True, help="scenario family snapshot holding closure-gb.json: a file too large to commit is reduced to each small area's band before it is deleted")
+    fh.add_argument("--scenario-snapshot", required=True, help="scenario family snapshot holding closure-gb.json: the national file is reduced to the extents each small area falls in before it is deleted")
 
     bh = sub.add_parser("build-hazards", help="OFFLINE: EA flood extents + published small-area centroids → <out>/snapshots/<snapshot>/hazard/ + reports/hazards-qa-<snapshot>.json")
     bh.add_argument("--snapshot", required=True, help="raw ea snapshot YYYY-MM-DD")
     bh.add_argument("--scenario-snapshot", required=True, help="scenario family snapshot holding closure-gb.json (the small areas)")
     bh.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json")
-    bh.add_argument("--extent-file", default=None, help="path of an extents file too large to commit (online-step processing, ADR-0029)")
     bh.add_argument("--out", default=None, help="output root (default: public/data)")
 
     xc = sub.add_parser("extract-cqc", help="OFFLINE: a CQC file downloaded by hand (care directory with filters .ods, or CQC directory .csv) → its care-home rows, row accounting and checksums in pipeline/raw/cqc-provided/<edition>/ (names of managers, phone numbers and other services are not copied)")
@@ -271,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "fetch-hazards":
-        from foodscope_pipeline.hazards import HazardsBuildError, derive_area_bands
+        from foodscope_pipeline.hazards import HazardsBuildError, derive_area_flags
         from foodscope_pipeline.sources.ea_flood import fetch_hazards
         from foodscope_pipeline.sources.ons_files import OnsFetchError
 
@@ -280,7 +279,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             scenario = DATA_DIR / "snapshots" / args.scenario_snapshot / "scenario"
             folder = fetch_hazards(snapshot, RAW, CONFIG / "hazard_sources.json",
-                                   derive=lambda path: derive_area_bands(path, scenario))
+                                   derive=lambda path, source: derive_area_flags(path, scenario, source["layers"]))
         except (OnsFetchError, HazardsBuildError, OSError) as exc:
             logging.error("fetch-hazards failed: %s", exc)
             _annotate_error("fetch-hazards failed", exc)
@@ -299,7 +298,6 @@ def main(argv: list[str] | None = None) -> int:
                     raw_folder=RAW / "ea" / args.snapshot,
                     scenario_dir=DATA_DIR / "snapshots" / args.scenario_snapshot / "scenario",
                     lad_indicators=DATA_DIR / "snapshots" / args.local_snapshot / "local" / "lad-indicators.json",
-                    extent_file=Path(args.extent_file) if args.extent_file else None,
                 ),
                 out, REPORTS, SCHEMAS)
         except Exception as exc:  # noqa: BLE001 (report any input problem and fail the step)

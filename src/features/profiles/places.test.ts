@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readRepoFile } from "@/test/files";
 import type { EstablishmentsCare } from "@/types/generated/establishments-care";
+import type { HazardFloodExposure } from "@/types/generated/hazard-flood-exposure";
 import type { CouncilIndicators } from "@/types/generated/lad-indicators";
 import { provenanceProblems } from "@/types/indicator";
 import { councilOutlineMap, councilRows, profileCouncilMap } from "./model";
@@ -13,7 +14,12 @@ import {
   placeFigures,
   type PlaceData,
 } from "./places";
-import { careBedRateIndicator, careBedsIndicator, careRateIndicator } from "./indicators";
+import {
+  careBedRateIndicator,
+  careBedsIndicator,
+  careRateIndicator,
+  floodResidentsIndicator,
+} from "./indicators";
 
 /** Published: CQC's care directory with filters, 1 December 2026, by council. */
 const care = JSON.parse(
@@ -123,22 +129,57 @@ describe("placeFigures states", () => {
 });
 
 describe("floodExposure", () => {
-  const row = (bands: object, population = 1000) => ({ code: "E00000000", areas: 9, population, bands });
-  it("counts High, Medium and Low, never Very Low", () => {
-    expect(
-      floodExposure(
-        row({
-          High: { areas: 1, population: 100 },
-          Medium: { areas: 2, population: 50 },
-          Low: { areas: 1, population: 25 },
-          "Very Low": { areas: 4, population: 700 },
-        }),
-      ),
-    ).toEqual({ areas: 4, residents: 175, higher: 150, share: 0.175 });
+  const n = (areas: number, population: number) => ({ areas, population });
+  const row = (population = 1000) => ({
+    code: "E08000003",
+    areas: 9,
+    population,
+    defended: { higher: n(1, 100), any: n(3, 175) },
+    undefended: { higher: n(4, 400), any: n(6, 650) },
   });
-  it("handles a council with none and one without residents", () => {
-    expect(floodExposure(row({}))).toEqual({ areas: 0, residents: 0, higher: 0, share: 0 });
-    expect(floodExposure(row({}, 0)).share).toBeNull();
+  const doc = (r: ReturnType<typeof row>): HazardFloodExposure => ({
+    schemaVersion: 2,
+    snapshot: "2026-12-31",
+    product: "Synthetic extents",
+    layers: [],
+    method: "synthetic",
+    totals: { ...r, notNested: { defended: 0, undefended: 0 }, outsideEngland: 0 },
+    councils: [r],
+    notCovered: { nations: [], reason: "synthetic" },
+  });
+  it("reads each state of the defences on its own", () => {
+    expect(floodExposure(row(), "defended")).toEqual({ areas: 3, residents: 175, higher: 100, share: 0.175 });
+    expect(floodExposure(row(), "undefended")).toEqual({
+      areas: 6,
+      residents: 650,
+      higher: 400,
+      share: 0.65,
+    });
+  });
+  it("handles a council with none exposed and one without residents", () => {
+    const dry = { ...row(), defended: { higher: n(0, 0), any: n(0, 0) } };
+    expect(floodExposure(dry, "defended")).toEqual({ areas: 0, residents: 0, higher: 0, share: 0 });
+    expect(floodExposure(row(0), "defended").share).toBeNull();
+  });
+  it("leads with defences working, and both figures say what they assume", () => {
+    const d = doc(row());
+    const f = figure("E08000003", "flood", data({ flood: { listed: true, doc: d, error: null } }));
+    if (f.state !== "ready") throw new Error("not ready");
+    expect(f.indicator.value).toBe(175);
+    const without = floodResidentsIndicator(
+      council("E08000003"),
+      d,
+      floodExposure(row(), "undefended"),
+      "undefended",
+    );
+    for (const i of [f.indicator, without]) {
+      expect(provenanceProblems(i)).toEqual([]);
+      expect(i.sourceIds).toContain("S45");
+      expect(i.referencePeriod).toBe("EA flood extents, present day (fetched 31 December 2026); Census 2021");
+    }
+    expect(f.indicator.method).toMatch(/assumed to work as designed; a defence that fails is not modelled/);
+    expect(without.method).toMatch(/Flood defences are ignored/);
+    expect(without.id).not.toBe(f.indicator.id);
   });
 });
 

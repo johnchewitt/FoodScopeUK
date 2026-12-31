@@ -1,8 +1,10 @@
-"""EA flood fetch (S42–S43): the G22 guard and the fetch on synthetic files."""
+"""EA flood fetch (S45): the shipped source, the G22 guard, unpacking and the fetch on synthetic files."""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,80 +13,137 @@ import pyogrio
 import pytest
 from shapely import box, to_wkb
 
-from foodscope_pipeline.sources import ea_flood
-from foodscope_pipeline.sources.ea_flood import fetch_hazards, load_sources, unverified
+from foodscope_pipeline.hazards import FLAGS
+from foodscope_pipeline.sources.ea_flood import (
+    download_filename,
+    fetch_hazards,
+    load_sources,
+    probe_vector,
+    unpack_vector,
+    unverified,
+)
 from foodscope_pipeline.sources.ons_files import OnsFetchError
 
-FIXED = datetime(2026, 12, 29, 12, 0, 0, tzinfo=UTC)
+FIXED = datetime(2026, 12, 31, 12, 0, 0, tzinfo=UTC)
 CONFIG = Path(__file__).resolve().parents[1] / "foodscope_pipeline" / "config" / "hazard_sources.json"
+URL = "https://example.invalid/api/file/download?fileDataSetId=0&fileName=extents.gdb.zip"
 
 
-def test_shipped_config_is_honest_about_g22() -> None:
+def write_layer(path: Path, layer: str, driver: str = "OpenFileGDB", append: bool = False) -> None:
+    pyogrio.raw.write(path, np.array([to_wkb(box(0, 0, 1, 1))], dtype=object), [np.array(["river"], dtype=object)],
+                      ["Flood_source"], layer=layer, driver=driver, crs="EPSG:27700",
+                      geometry_type="MultiPolygon", promote_to_multi=True, append=append)
+
+
+def zipped_gdb(tmp: Path, prefix: str) -> Path:
+    gdb = tmp / "made.gdb"
+    write_layer(gdb, "A")
+    write_layer(gdb, "B", append=True)
+    out = tmp / "extents.gdb.zip"
+    with zipfile.ZipFile(out, "w") as z:
+        for f in sorted(gdb.iterdir()):
+            z.write(f, prefix + f.name)
+    return out
+
+
+def test_shipped_config_enables_one_national_source_with_a_recorded_route() -> None:
     sources = load_sources(CONFIG)
-    # RoFRS is enabled but its route is deliberately unverified until gate G22 clears.
-    assert [s["id"] for s in sources] == ["ea.rofrs"]
-    assert unverified(sources) == ["ea.rofrs"]
+    assert [(s["id"], s["sourceId"]) for s in sources] == [("ea.rs_extents", "S45")]
+    assert unverified(sources) == []
+    assert download_filename(sources[0]["downloadUrl"]).endswith("present_day.gdb.zip")
+    assert sorted(x["id"] for x in sources[0]["layers"]) == sorted(FLAGS)
+    for x in sources[0]["layers"]:
+        assert x["id"] == f"{x['defences']}_{x['likelihood']}"
+        assert x["defences"].capitalize() in x["layer"].split("_")
+        assert ("1in1000" in x["layer"]) == (x["likelihood"] == "lower")
 
 
-def test_fetch_refuses_while_a_route_is_unverified(tmp_path: Path) -> None:
-    with pytest.raises(OnsFetchError, match="G22"):
-        fetch_hazards("2026-12-29", tmp_path, CONFIG, now=lambda: FIXED)
-
-
-def make_config(tmp: Path, url: str) -> Path:
+def make_config(tmp: Path, url: str | None = URL) -> Path:
     path = tmp / "hazard_sources.json"
     path.write_text(json.dumps({"sources": [
-        {"id": "ea.rofrs", "sourceId": "S43", "title": "RoFRS (synthetic)", "licence": "Open Government Licence v3.0",
-         "downloadUrl": url, "format": "GPKG", "enabled": True},
+        {"id": "ea.rs_extents", "sourceId": "S45", "title": "Extents (synthetic)",
+         "licence": "Open Government Licence v3.0", "downloadUrl": url, "format": "FileGDB", "enabled": True},
+        {"id": "ea.off", "sourceId": "S43", "title": "Disabled", "licence": "x", "downloadUrl": None, "enabled": False},
     ]}))
     return path
 
 
-def test_fetch_records_schema_and_data(tmp_path: Path) -> None:
-    gpkg = tmp_path / "rofrs.gpkg"
-    pyogrio.raw.write(gpkg, np.array([to_wkb(box(0, 0, 1, 1))], dtype=object),
-                      [np.array(["High"], dtype=object)], ["prob_4band"], layer="rofrs",
-                      driver="GPKG", crs="EPSG:27700", geometry_type="Polygon")
+def test_fetch_refuses_while_a_route_is_unverified(tmp_path: Path) -> None:
+    with pytest.raises(OnsFetchError, match="G22"):
+        fetch_hazards("2026-12-31", tmp_path, make_config(tmp_path, None), derive=lambda p, s: (b"", {}))
 
-    def fake_download(url: str, target: Path) -> None:
-        target.write_bytes(gpkg.read_bytes())
 
-    config = make_config(tmp_path, "https://example.invalid/rofrs.gpkg")
-    folder = fetch_hazards("2026-12-29", tmp_path / "raw", config, download=fake_download, now=lambda: FIXED)
-    index = json.loads((folder / "index.json").read_text())
-    ids = {e["id"] for e in index["files"]}
-    assert {"ea.rofrs.schema", "ea.rofrs.data"} <= ids
-    schema = json.loads((folder / "ea.rofrs-schema.json").read_text())
-    assert schema["layers"]["rofrs"]["features"] == 1
-    assert "27700" in schema["layers"]["rofrs"]["crs"]
+def test_download_filename_reads_the_platforms_query() -> None:
+    assert download_filename(URL) == "extents.gdb.zip"
+    assert download_filename("https://example.invalid/a/b%20c.gpkg?x=1") == "b c.gpkg"
+    assert download_filename("https://example.invalid/d?fileName=../../etc/x.zip") == "x.zip"
+    with pytest.raises(OnsFetchError):
+        download_filename("https://example.invalid/")
+
+
+# The Environment Agency's own geodatabase zips hold the tables at the top level, with no folder.
+@pytest.mark.parametrize("prefix", ["", "extents.gdb/", "data/extents.gdb/"])
+def test_a_zipped_geodatabase_opens_with_or_without_its_folder(tmp_path: Path, prefix: str) -> None:
+    archive = zipped_gdb(tmp_path, prefix)
+    (tmp_path / "out").mkdir()
+    found = probe_vector(str(unpack_vector(archive, tmp_path / "out")))
+    assert sorted(found["layers"]) == ["A", "B"]
+    assert "27700" in found["layers"]["A"]["crs"]
+
+
+def test_a_zipped_geopackage_opens_and_an_ambiguous_zip_is_refused(tmp_path: Path) -> None:
+    gpkg = tmp_path / "one.gpkg"
+    write_layer(gpkg, "A", driver="GPKG")
+    archive = tmp_path / "x.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.write(gpkg, "in/one.gpkg")
+        z.writestr("in/readme.txt", "x")
+    (tmp_path / "out").mkdir()
+    assert list(probe_vector(str(unpack_vector(archive, tmp_path / "out")))["layers"]) == ["A"]
+    with zipfile.ZipFile(archive, "a") as z:
+        z.write(gpkg, "in/two.gpkg")
+    with pytest.raises(OnsFetchError, match="expected one vector dataset"):
+        unpack_vector(archive, tmp_path)
+
+
+def test_fetch_keeps_the_derivation_and_the_checksum_not_the_file(tmp_path: Path) -> None:
+    archive = zipped_gdb(tmp_path, "")
+    seen: list[tuple[str, str]] = []
+
+    def download(url: str, target: Path) -> None:
+        target.write_bytes(archive.read_bytes())
+
+    def derive(path: str, source: dict) -> tuple[bytes, dict]:
+        seen.append((Path(path).name, source["id"]))
+        return b"code\n", {"layers": {}}
+
+    config = make_config(tmp_path)
+    folder = fetch_hazards("2026-12-31", tmp_path / "raw", config, derive, download, lambda: FIXED)
+    index = {e["id"]: e for e in json.loads((folder / "index.json").read_text())["files"]}
+    assert seen == [("extents.gdb", "ea.rs_extents")]
+    assert sorted(index) == ["ea.rs_extents.areas", "ea.rs_extents.schema", "ea.rs_extents.source"]
+    sha = hashlib.sha256(archive.read_bytes()).hexdigest()
+    assert index["ea.rs_extents.source"]["sha256"] == index["ea.rs_extents.areas"]["sourceSha256"] == sha
+    assert sorted(f.name for f in folder.iterdir()) == [
+        "ea.rs_extents-areas.csv", "ea.rs_extents-schema.json", "index.json"]
 
     # Incremental: a rerun downloads nothing.
-    def failing_download(url: str, target: Path) -> None:  # pragma: no cover - must not run
+    def failing(url: str, target: Path) -> None:  # pragma: no cover - must not run
         raise AssertionError("nothing should be downloaded on a cached rerun")
 
-    fetch_hazards("2026-12-29", tmp_path / "raw", config, download=failing_download, now=lambda: FIXED)
+    fetch_hazards("2026-12-31", tmp_path / "raw", config, derive, failing, lambda: FIXED)
 
 
-def test_a_file_too_large_to_commit_keeps_its_derivation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The national file is over GitHub's limit: what is kept must be enough to build the figures."""
-    gpkg = tmp_path / "rofrs.gpkg"
-    pyogrio.raw.write(gpkg, np.array([to_wkb(box(0, 0, 1, 1))], dtype=object),
-                      [np.array(["High"], dtype=object)], ["prob_4band"], layer="rofrs",
-                      driver="GPKG", crs="EPSG:27700", geometry_type="Polygon")
-    monkeypatch.setattr(ea_flood, "COMMIT_LIMIT_BYTES", 10)
-    config = make_config(tmp_path, "https://example.invalid/rofrs.gpkg")
+def test_a_failed_derivation_still_records_what_the_file_holds(tmp_path: Path) -> None:
+    archive = zipped_gdb(tmp_path, "")
 
-    def fake_download(url: str, target: Path) -> None:
-        target.write_bytes(gpkg.read_bytes())
+    def derive(path: str, source: dict) -> tuple[bytes, dict]:
+        raise RuntimeError("layer not found")
 
-    with pytest.raises(OnsFetchError, match="over the commit limit"):
-        fetch_hazards("2026-12-29", tmp_path / "raw", config, download=fake_download, now=lambda: FIXED)
-    folder = fetch_hazards("2026-12-29", tmp_path / "raw", config, download=fake_download, now=lambda: FIXED,
-                           derive=lambda path: (b"code,band\nE01000001,High\n", {"bandField": "prob_4band"}))
-    index = {e["id"]: e for e in json.loads((folder / "index.json").read_text())["files"]}
-    assert not (folder / "rofrs.gpkg").exists()
-    assert index["ea.rofrs.too_large"]["sourceId"] == "S43"
-    bands = index["ea.rofrs.area_bands"]
-    assert bands["sourceSha256"] == index["ea.rofrs.too_large"]["sha256"]
-    assert bands["found"] == {"bandField": "prob_4band"}
-    assert (folder / bands["file"]).read_text() == "code,band\nE01000001,High\n"
+    config = make_config(tmp_path)
+    with pytest.raises(RuntimeError, match="layer not found"):
+        fetch_hazards("2026-12-31", tmp_path / "raw", config, derive,
+                      lambda url, target: target.write_bytes(archive.read_bytes()), lambda: FIXED)
+    folder = tmp_path / "raw" / "ea" / "2026-12-31"
+    assert sorted(json.loads((folder / "ea.rs_extents-schema.json").read_text())["layers"]) == ["A", "B"]
+    assert not (folder / "ea.rs_extents-areas.csv").exists()

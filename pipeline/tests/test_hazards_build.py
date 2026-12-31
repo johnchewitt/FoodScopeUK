@@ -1,4 +1,4 @@
-"""Flood exposure build (S43) on obviously synthetic extents and areas: councils "E…1", "W…9"."""
+"""Flood exposure (S45) on obviously synthetic extents and areas: councils "E…1", "W…9"."""
 
 from __future__ import annotations
 
@@ -9,144 +9,168 @@ from pathlib import Path
 import numpy as np
 import pyogrio
 import pytest
-from shapely import box, to_wkb
+from shapely import Polygon, box, to_wkb
 
+from foodscope_pipeline import hazards
 from foodscope_pipeline.hazards import (
+    FLAGS,
     HazardsBuildError,
     HazardsInputs,
-    band_areas,
     build_hazards,
-    derive_area_bands,
+    derive_area_flags,
 )
 
 SCHEMAS = Path(__file__).resolve().parents[2] / "schemas"
-SNAPSHOT = "2026-12-29"
+CONFIG = Path(__file__).resolve().parents[1] / "foodscope_pipeline" / "config" / "hazard_sources.json"
+WANTED = json.loads(CONFIG.read_text(encoding="utf-8"))["sources"][0]["layers"]
+SNAPSHOT = "2026-12-31"
 
-# Extents in BNG metres: High over x 0–1,000, Low over x 500–2,000 (overlaps High).
-EXTENTS = [("High", box(0, 0, 1_000, 1_000)), ("Low", box(500, 0, 2_000, 1_000))]
-# Small areas: a1 in High only, a2 in both bands, a3 in Low only, a4 dry, w1 Welsh in High (border artefact).
+# Extents in BNG metres. The undefended 1 in 1,000 extent has a hole (an island) at x 5,000–6,000.
+ISLAND = Polygon([(0, 0), (8_000, 0), (8_000, 1_000), (0, 1_000)],
+                 [[(5_000, 100), (6_000, 100), (6_000, 900), (5_000, 900)]])
+EXTENTS = {
+    "defended_higher": [box(0, 0, 1_000, 1_000)],
+    "defended_lower": [box(0, 0, 900, 1_000), box(1_000, 0, 2_000, 1_000)],
+    "undefended_higher": [box(0, 0, 4_000, 1_000)],
+    "undefended_lower": [ISLAND],
+}
+# a1: every extent. a2: likelier defended extent only (not nested). a3: rarer with defences, both
+# without. a4: undefended only. a5: on the island, dry. w1: Welsh, in every extent (edge artefact).
 AREAS = {
-    "code": ["E01000001", "E01000002", "E01000003", "E01000004", "W01000001"],
-    "x": [200, 700, 1_500, 9_000, 300],
-    "y": [500, 500, 500, 500, 200],
-    "population": [100, 200, 300, 400, 50],
-    "council": [0, 0, 1, 1, 2],
+    "code": ["E01000001", "E01000002", "E01000003", "E01000004", "E01000005", "W01000001"],
+    "x": [200, 950, 1_500, 3_000, 5_500, 300],
+    "y": [500, 500, 500, 500, 500, 200],
+    "population": [100, 200, 300, 400, 500, 50],
+    "council": [0, 0, 1, 1, 1, 2],
 }
 COUNCILS = ["E09000001", "E08000002", "W06000009"]
 
 
-def make_extents_gpkg(tmp: Path) -> Path:
-    gpkg = tmp / "rofrs.gpkg"
-    geoms = np.array([to_wkb(g) for _, g in EXTENTS], dtype=object)
-    data = [np.array([b for b, _ in EXTENTS], dtype=object)]
-    pyogrio.raw.write(gpkg, geoms, data, ["prob_4band"], layer="rofrs", driver="GPKG",
-                      crs="EPSG:27700", geometry_type="Polygon")
-    return gpkg
+def make_extents(tmp: Path, rename: dict[str, str] | None = None, crs: str = "EPSG:27700") -> Path:
+    path = tmp / "extents.gdb"
+    for i, w in enumerate(WANTED):
+        geoms = np.array([to_wkb(g) for g in EXTENTS[w["id"]]], dtype=object)
+        pyogrio.raw.write(path, geoms, [np.array(["river"] * len(geoms), dtype=object)], ["Flood_source"],
+                          layer=(rename or {}).get(w["layer"], w["layer"]), driver="OpenFileGDB", crs=crs,
+                          geometry_type="MultiPolygon", promote_to_multi=True, append=i > 0)
+    return path
 
 
-def make_raw(tmp: Path, gpkg: Path) -> Path:
-    folder = tmp / "raw" / "ea" / SNAPSHOT
-    folder.mkdir(parents=True)
-    target = folder / gpkg.name
-    target.write_bytes(gpkg.read_bytes())
-    (folder / "index.json").write_text(json.dumps({"files": [
-        {"id": "ea.rofrs.data", "file": gpkg.name, "sourceId": "S43",
-         "url": "https://example.invalid/rofrs.gpkg", "sha256": "a" * 64,
-         "retrievedAt": "2026-12-29T12:00:00Z"},
-    ]}))
-    return folder
-
-
-def make_scenario(tmp: Path) -> Path:
-    folder = tmp / "scenario"
+@pytest.fixture
+def scenario(tmp_path: Path) -> Path:
+    folder = tmp_path / "scenario"
     folder.mkdir()
     (folder / "closure-gb.json").write_text(json.dumps(
         {"schemaVersion": 1, "part": "gb", "councils": COUNCILS, "areas": AREAS}))
     return folder
 
 
-def make_lad(tmp: Path) -> Path:
-    path = tmp / "lad-indicators.json"
-    path.write_text(json.dumps({"councils": [
+@pytest.fixture
+def inputs(tmp_path: Path, scenario: Path) -> HazardsInputs:
+    body, found = derive_area_flags(str(make_extents(tmp_path)), scenario, WANTED)
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "areas.csv").write_bytes(body)
+    (raw / "index.json").write_text(json.dumps({"files": [
+        {"id": "ea.rs_extents.areas", "file": "areas.csv", "sourceId": "S45", "found": found,
+         "url": "https://example.invalid/x.gdb.zip", "sha256": hashlib.sha256(body).hexdigest(),
+         "sourceSha256": "a" * 64, "retrievedAt": "2026-12-31T12:00:00Z"}]}))
+    lad = tmp_path / "lad-indicators.json"
+    lad.write_text(json.dumps({"councils": [
         {"code": "E09000001", "name": "Alpha", "nation": "England"},
         {"code": "E08000002", "name": "Beta", "nation": "England"},
         {"code": "W06000009", "name": "Gamma", "nation": "Wales"},
     ]}))
-    return path
+    return HazardsInputs(raw_folder=raw, scenario_dir=scenario, lad_indicators=lad)
+
+
+def build(tmp: Path, inputs: HazardsInputs) -> dict:
+    build_hazards(SNAPSHOT, inputs, tmp / "out", tmp / "reports", SCHEMAS)
+    return json.loads((tmp / "out" / "snapshots" / SNAPSHOT / "hazard" / "flood-exposure.json").read_text())
 
 
 @pytest.mark.parametrize("batch", [1, 100])
-def test_band_areas_takes_the_most_severe_band_once_whatever_the_batch(tmp_path: Path, batch: int) -> None:
-    found = band_areas(str(make_extents_gpkg(tmp_path)), np.array(AREAS["x"], dtype=float),
-                       np.array(AREAS["y"], dtype=float), batch=batch)
-    assert found["severest"] == ["High", "High", "Low", None, "High"]
-    assert found["multiBand"] == 1  # a2 sits in High and Low, counted once
-    assert found["bands"] == ["High", "Low"]
-    assert found["features"] == 2
+def test_each_area_is_flagged_per_extent_whatever_the_batch(tmp_path: Path, scenario: Path, batch: int) -> None:
+    body, found = derive_area_flags(str(make_extents(tmp_path)), scenario, WANTED, batch=batch)
+    assert FLAGS == ("defended_higher", "defended_lower", "undefended_higher", "undefended_lower")
+    # The island (a5) is in no extent, so it is not listed.
+    assert body.decode().splitlines() == [
+        "code,defended_higher,defended_lower,undefended_higher,undefended_lower",
+        "E01000001,1,1,1,1", "E01000002,1,0,1,1", "E01000003,0,1,1,1", "E01000004,0,0,1,1", "W01000001,1,1,1,1"]
+    assert found["layers"]["defended_lower"] == {
+        "layer": "Rivers_1in1000_Sea_1in1000_Defended_Extents", "features": 2, "nullGeometries": 0}
 
 
-def test_build_writes_exposure_sidecar_and_report(tmp_path: Path) -> None:
-    inputs = HazardsInputs(raw_folder=make_raw(tmp_path, make_extents_gpkg(tmp_path)),
-                           scenario_dir=make_scenario(tmp_path), lad_indicators=make_lad(tmp_path))
-    written = build_hazards(SNAPSHOT, inputs, tmp_path / "out", tmp_path / "reports", SCHEMAS)
-    out_dir = tmp_path / "out" / "snapshots" / SNAPSHOT / "hazard"
-    doc = json.loads((out_dir / "flood-exposure.json").read_text())
-    assert doc["bandField"] == "prob_4band"
-    assert doc["bands"] == ["High", "Low"]
-    by_code = {r["code"]: r["bands"] for r in doc["councils"]}
-    assert by_code["E09000001"] == {"High": {"areas": 2, "population": 300}}
-    assert by_code["E08000002"] == {"Low": {"areas": 1, "population": 300}}
-    # Denominators cover England's areas only, like the exposure (the Welsh area is not in them).
-    assert doc["totals"] == {"smallAreas": 4, "population": 1000, "flagged": 3, "multiBand": 1,
-                             "outsideEngland": 1}
-    beta = next(r for r in doc["councils"] if r["code"] == "E08000002")
-    assert (beta["areas"], beta["population"]) == (2, 700)
-    sidecar = json.loads((out_dir / "flood-exposure.provenance.json").read_text())
-    assert sidecar["id"] == "hazard.flood_exposure"
-    assert sidecar["provenance"] == "derived"
-    assert "S43" in sidecar["sourceIds"]
+def test_build_counts_each_state_of_the_defences(tmp_path: Path, inputs: HazardsInputs) -> None:
+    doc = build(tmp_path, inputs)
+    alpha, beta = (next(r for r in doc["councils"] if r["code"] == c) for c in ("E09000001", "E08000002"))
+    # a2 is only in the likelier extent, and still counts in "any".
+    assert alpha["defended"] == {"higher": {"areas": 2, "population": 300}, "any": {"areas": 2, "population": 300}}
+    assert beta == {
+        "code": "E08000002", "areas": 3, "population": 1200,
+        "defended": {"higher": {"areas": 0, "population": 0}, "any": {"areas": 1, "population": 300}},
+        "undefended": {"higher": {"areas": 2, "population": 700}, "any": {"areas": 2, "population": 700}}}
+    # The Welsh area is in neither the exposure nor the denominators.
+    totals = doc["totals"]
+    assert (totals["areas"], totals["population"], totals["outsideEngland"]) == (5, 1500, 1)
+    assert totals["undefended"]["any"] == {"areas": 4, "population": 1000}
+    assert totals["notNested"] == {"defended": 1, "undefended": 0}
+
+
+def test_build_writes_a_sidecar_and_a_report_and_repeats_exactly(tmp_path: Path, inputs: HazardsInputs) -> None:
+    build(tmp_path, inputs)
+    out = tmp_path / "out" / "snapshots" / SNAPSHOT / "hazard"
+    sidecar = json.loads((out / "flood-exposure.provenance.json").read_text())
+    assert (sidecar["id"], sidecar["provenance"]) == ("hazard.flood_exposure", "derived")
+    assert sidecar["sourceIds"] == ["S15", "S18", "S45"]
     qa = json.loads((tmp_path / "reports" / f"hazards-qa-{SNAPSHOT}.json").read_text())
-    assert qa["bands"]["High"] == {"councils": 1, "areas": 2, "population": 300}
-    assert len(written) == 3
-
-    # Deterministic rerun.
-    first = (out_dir / "flood-exposure.json").read_bytes()
-    build_hazards(SNAPSHOT, inputs, tmp_path / "out", tmp_path / "reports", SCHEMAS)
-    assert (out_dir / "flood-exposure.json").read_bytes() == first
+    assert qa["councilsWithNoExposure"] == {"defended": 0, "undefended": 0}
+    first = (out / "flood-exposure.json").read_bytes()
+    build(tmp_path, inputs)
+    assert (out / "flood-exposure.json").read_bytes() == first
 
 
-def test_build_from_the_committed_derivation_equals_the_build_from_the_file(tmp_path: Path) -> None:
-    gpkg, scenario, lad = make_extents_gpkg(tmp_path), make_scenario(tmp_path), make_lad(tmp_path)
-    from_file = HazardsInputs(raw_folder=make_raw(tmp_path, gpkg), scenario_dir=scenario, lad_indicators=lad)
-    build_hazards(SNAPSHOT, from_file, tmp_path / "a", tmp_path / "reports", SCHEMAS)
-
-    body, found = derive_area_bands(str(gpkg), scenario)
-    folder = tmp_path / "derived"
-    folder.mkdir()
-    (folder / "bands.csv").write_bytes(body)
-    (folder / "index.json").write_text(json.dumps({"files": [
-        {"id": "ea.rofrs.area_bands", "file": "bands.csv", "sourceId": "S43", "found": found,
-         "url": "https://example.invalid/rofrs.zip", "sha256": hashlib.sha256(body).hexdigest(),
-         "sourceSha256": "a" * 64, "retrievedAt": "2026-12-29T12:00:00Z"}]}))
-    derived = HazardsInputs(raw_folder=folder, scenario_dir=scenario, lad_indicators=lad)
-    build_hazards(SNAPSHOT, derived, tmp_path / "b", tmp_path / "reports", SCHEMAS)
-    rel = Path("snapshots") / SNAPSHOT / "hazard" / "flood-exposure.json"
-    assert (tmp_path / "a" / rel).read_bytes() == (tmp_path / "b" / rel).read_bytes()
+def test_two_councils_are_recounted_another_way(tmp_path: Path, scenario: Path,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(hazards, "RECOUNT_COUNCILS", ("E08000002", "E07000145"))
+    path = str(make_extents(tmp_path))
+    _, found = derive_area_flags(path, scenario, WANTED)
+    assert found["recount"] == {"E08000002": {"areas": 3, "defended_higher": 0, "defended_lower": 1,
+                                              "undefended_higher": 2, "undefended_lower": 2}}
+    monkeypatch.setattr(hazards, "recount_council", lambda p, layer, x, y: np.ones(len(x), dtype=bool))
+    with pytest.raises(HazardsBuildError, match="recount of E08000002 disagrees"):
+        derive_area_flags(path, scenario, WANTED)
 
 
-def test_build_rejects_an_unknown_band(tmp_path: Path) -> None:
-    gpkg = tmp_path / "bad.gpkg"
-    pyogrio.raw.write(gpkg, np.array([to_wkb(box(0, 0, 1, 1))], dtype=object),
-                      [np.array(["Extreme"], dtype=object)], ["prob_4band"], layer="rofrs",
-                      driver="GPKG", crs="EPSG:27700", geometry_type="Polygon")
-    inputs = HazardsInputs(raw_folder=make_raw(tmp_path, gpkg), scenario_dir=make_scenario(tmp_path),
-                           lad_indicators=make_lad(tmp_path))
-    with pytest.raises(HazardsBuildError, match="band values not in"):
-        build_hazards(SNAPSHOT, inputs, tmp_path / "out", tmp_path / "reports", SCHEMAS)
+def test_layer_names_may_differ_only_in_case_and_punctuation(tmp_path: Path, scenario: Path) -> None:
+    name = WANTED[0]["layer"]
+    path = make_extents(tmp_path, {name: name.lower().replace("_extents", "__extents")})
+    derive_area_flags(str(path), scenario, WANTED)
+    other = tmp_path / "other"
+    other.mkdir()
+    with pytest.raises(HazardsBuildError, match="not found once in the file; layers there"):
+        derive_area_flags(str(make_extents(other, {name: "Rivers_1in30_Sea_1in30_Defended_Extents"})), scenario, WANTED)
 
 
-def test_build_needs_the_fetch_first(tmp_path: Path) -> None:
-    inputs = HazardsInputs(raw_folder=tmp_path / "missing", scenario_dir=make_scenario(tmp_path),
-                           lad_indicators=make_lad(tmp_path))
+def test_another_projection_is_refused(tmp_path: Path, scenario: Path) -> None:
+    with pytest.raises(HazardsBuildError, match="expected EPSG:27700"):
+        derive_area_flags(str(make_extents(tmp_path, crs="EPSG:4326")), scenario, WANTED)
+
+
+@pytest.mark.parametrize("row", ["E01999999,1,0,0,0", "E01000001,1,0,0", "E01000001,2,0,0,0"])
+def test_build_refuses_rows_it_does_not_recognise(tmp_path: Path, inputs: HazardsInputs, row: str) -> None:
+    body = (",".join(("code", *FLAGS)) + "\n" + row + "\n").encode()
+    (inputs.raw_folder / "areas.csv").write_bytes(body)
+    with pytest.raises(HazardsBuildError, match="does not match index.json"):
+        build(tmp_path, inputs)
+    index = json.loads((inputs.raw_folder / "index.json").read_text())
+    index["files"][0]["sha256"] = hashlib.sha256(body).hexdigest()
+    (inputs.raw_folder / "index.json").write_text(json.dumps(index))
+    with pytest.raises(HazardsBuildError, match="row not recognised"):
+        build(tmp_path, inputs)
+
+
+def test_build_needs_the_fetch_first(tmp_path: Path, inputs: HazardsInputs) -> None:
+    missing = HazardsInputs(tmp_path / "missing", inputs.scenario_dir, inputs.lad_indicators)
     with pytest.raises(HazardsBuildError, match="fetch-hazards"):
-        build_hazards(SNAPSHOT, inputs, tmp_path / "out", tmp_path / "reports", SCHEMAS)
+        build(tmp_path, missing)
