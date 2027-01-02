@@ -148,7 +148,7 @@ describe("App shell", () => {
     expect(within(insights).getByText("Care homes snapshot 2026-12-30")).toBeInTheDocument();
     expect(
       await screen.findByRole("button", {
-        name: /Data freshness:\s*Data 2026-10-24 to 2026-12-31/,
+        name: /Data freshness:\s*Data 2026-10-24 to 2027-01-02/,
       }),
     ).toBeInTheDocument();
   });

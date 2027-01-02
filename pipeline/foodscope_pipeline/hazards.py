@@ -15,6 +15,10 @@ flood extents (S45):
 The two states of the defences are never subtracted from each other: a defence can also send water
 elsewhere, so the difference is not "people protected".
 
+The Agency's own counts of homes and people at risk (S46) are published beside these estimates and are
+the figure the app leads with (ADR-0029, fifth amendment): they count homes, and allow for defences
+failing or being overtopped. `compare` measures how far the estimates are from them.
+
 Centroid-in-extent is a stated approximation (the centroid stands for the area, as the Scenario
 Lab's distances do); the method travels with every figure. The extents are not drawn on the map yet
 (B82). Deterministic: same inputs, same output bytes.
@@ -34,10 +38,14 @@ import jsonschema
 import numpy as np
 import shapely
 
+from foodscope_pipeline.sources.ea_flood_counts import BANDS, read_flood_counts
+
 logger = logging.getLogger(__name__)
 
 FAMILY = "hazard"
 SOURCE = "ea.rs_extents"
+COUNTS = "ea.rofrs_key_summary"
+COUNTS_PRODUCT = "Risk of Flooding from Rivers and Sea - Key Summary Information"
 PRODUCT = "Rivers and Sea defended and undefended flood risk extents - present day"
 OGL = "Open Government Licence v3.0"
 EA_ATTRIBUTION = "© Environment Agency copyright and/or database right 2026. All rights reserved."
@@ -56,7 +64,8 @@ class HazardsBuildError(RuntimeError):
 
 @dataclass(frozen=True)
 class HazardsInputs:
-    raw_folder: Path          # pipeline/raw/ea/<snapshot>/
+    raw_folder: Path          # pipeline/raw/ea/<extents snapshot>/ (S45)
+    counts_folder: Path       # pipeline/raw/ea/<counts snapshot>/ (S46)
     scenario_dir: Path        # public/data/snapshots/<scenario>/scenario/
     lad_indicators: Path      # public/data/snapshots/<local>/local/lad-indicators.json
 
@@ -177,19 +186,77 @@ def _read_area_flags(path: Path, codes: list[str]) -> dict[str, np.ndarray]:
     return out
 
 
+def _entries(folder: Path) -> dict[str, dict]:
+    index_path = folder / "index.json"
+    if not index_path.is_file():
+        raise HazardsBuildError(f"{index_path}: missing; run the fetch (GitHub Actions) first")
+    return {e["id"]: e for e in json.loads(index_path.read_text(encoding="utf-8"))["files"]}
+
+
+def _checked(folder: Path, entry: dict) -> Path:
+    path = folder / entry["file"]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
+        raise HazardsBuildError(f"{path.name}: does not match index.json")
+    return path
+
+
+def compare(councils: list[dict], names: dict[str, str]) -> dict:
+    """How far the centroid estimates are from the Agency's own counts, as shares of residents.
+
+    Shares, not people: the Agency's people are homes times an average household, about a tenth more
+    than the Census counts, so the two sets of people are not on one base.
+    """
+    rows = []
+    for c in councils:
+        o = c["official"]["sharePercent"]
+        total = c["population"]
+        rows.append({
+            "code": c["code"], "name": names[c["code"]],
+            "official": round(o["high"] + o["medium"] + o["low"], 3),
+            "officialWithVeryLow": round(sum(o[b] for b in BANDS), 3),
+            "officialPeople": round(sum(c["official"]["people"][b] for b in BANDS[:3])),
+            "defended": round(100 * c["defended"]["any"]["population"] / total, 3) if total else None,
+            "undefended": round(100 * c["undefended"]["any"]["population"] / total, 3) if total else None,
+        })
+    usable = [r for r in rows if r["defended"] is not None]
+    gap = np.array([r["defended"] - r["official"] for r in usable])
+
+    def correlation(a: str, b: str) -> float | None:
+        x, y = (np.array([r[k] for r in usable]) for k in (a, b))
+        return round(float(np.corrcoef(x, y)[0, 1]), 3) if len(usable) > 2 and x.std() and y.std() else None
+
+    zero = [r for r in usable if r["defended"] == 0]
+    return {
+        "unit": "per cent of people",
+        "defendedAgainstOfficial": {
+            "councils": len(usable),
+            "within1Point": int((abs(gap) <= 1).sum()),
+            "within2Points": int((abs(gap) <= 2).sum()),
+            "over5Points": int((abs(gap) > 5).sum()),
+            "estimateLower": int((gap < 0).sum()),
+            "medianGap": round(float(np.median(gap)), 3),
+            "correlation": correlation("defended", "official"),
+        },
+        "undefendedAgainstOfficialWithVeryLow": {"correlation": correlation("undefended", "officialWithVeryLow")},
+        "noneExposedWithDefences": {
+            "councils": len(zero),
+            "officialPeople": sum(r["officialPeople"] for r in zero),
+            "officialOver100People": sum(r["officialPeople"] > 100 for r in zero),
+        },
+        "councils": sorted(rows, key=lambda r: (-abs((r["defended"] or 0) - r["official"]), r["code"])),
+    }
+
+
 def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_dir: Path,
                   schema_dir: Path) -> list[Path]:
     """Write the hazard family for `snapshot`; returns the files written."""
-    index_path = inputs.raw_folder / "index.json"
-    if not index_path.is_file():
-        raise HazardsBuildError(f"{index_path}: missing; run fetch-hazards (GitHub Actions, gate G22) first")
-    entries = {e["id"]: e for e in json.loads(index_path.read_text(encoding="utf-8"))["files"]}
-    entry = entries.get(f"{SOURCE}.areas")
+    entry = _entries(inputs.raw_folder).get(f"{SOURCE}.areas")
     if entry is None:
-        raise HazardsBuildError(f"{index_path}: no {SOURCE}.areas; run fetch-hazards first (ADR-0029)")
-    path = inputs.raw_folder / entry["file"]
-    if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
-        raise HazardsBuildError(f"{path.name}: does not match index.json")
+        raise HazardsBuildError(f"{inputs.raw_folder}: no {SOURCE}.areas; run fetch-hazards first (ADR-0029)")
+    path = _checked(inputs.raw_folder, entry)
+    counts_entry = _entries(inputs.counts_folder).get(COUNTS)
+    if counts_entry is None:
+        raise HazardsBuildError(f"{inputs.counts_folder}: no {COUNTS}; run fetch-reference --set flood-counts first")
     areas = read_small_areas(inputs.scenario_dir)
     flags = _read_area_flags(path, areas["code"])
     layers = entry["found"]["layers"]
@@ -200,6 +267,9 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
     if stray:
         raise HazardsBuildError(f"small areas name councils absent from lad-indicators: {sorted(stray)[:5]}")
     english = sorted(c["code"] for c in lad["councils"] if c["nation"] == "England")
+
+    names = {c["code"]: c["name"] for c in lad["councils"] if c["nation"] == "England"}
+    official = read_flood_counts(_checked(inputs.counts_folder, counts_entry), {n: c for c, n in names.items()})
 
     council = np.array(areas["council"])
     population = areas["population"]
@@ -216,9 +286,15 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
     anywhere = exposed["defended"]["any"] | exposed["undefended"]["any"]
     england = summary(in_england)
     doc = {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "snapshot": snapshot,
         "product": PRODUCT,
+        "extentsRetrieved": entry["retrievedAt"][:10],
+        "official": {
+            "product": COUNTS_PRODUCT,
+            "edition": official["edition"],
+            "householdSize": official["householdSize"],
+        },
         "layers": [{"defences": d, "likelihood": k, "layer": layers[f"{d}_{k}"]["layer"],
                     "features": layers[f"{d}_{k}"]["features"]} for d in DEFENCES for k in LIKELIHOODS],
         "method": ("A small area is exposed when its Census population-weighted centroid falls in the extent. "
@@ -226,13 +302,15 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
                    "1 in 1,000 extent. An area in both counts once."),
         "totals": {
             **england,
+            "official": official["england"],
             # Centroids in the likelier extent but not in the rarer one, which should contain it.
             "notNested": {d: int((in_england & flags[f"{d}_higher"] & ~flags[f"{d}_lower"]).sum()) for d in DEFENCES},
             # A Scottish or Welsh centroid in an England extent is an artefact of the product's edge:
             # counted and reported, never silently kept or redistributed.
             "outsideEngland": int((anywhere & ~in_england).sum()),
         },
-        "councils": [{"code": code, **summary(council == code)} for code in english],
+        "councils": [{"code": code, **summary(council == code), "official": official["councils"][code]}
+                     for code in english],
         "notCovered": {
             "nations": ["Scotland", "Wales", "Northern Ireland"],
             "reason": "The extents cover England; NRW, SEPA and DfI Rivers extents wait on licence verification (B84).",
@@ -254,15 +332,16 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
 
     sidecar = {
         "id": "hazard.flood_exposure",
-        "title": "Small areas and residents exposed to flooding from rivers and the sea, per English council",
+        "title": "People at risk of flooding from rivers and the sea, per English council: the Environment Agency's counts, and residents in its flood extents",
         "role": "statistical",
         "path": f"snapshots/{snapshot}/{FAMILY}/{filename}",
         "format": "json",
         "schemaId": "hazard-flood-exposure",
         "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         "bytes": len(text.encode("utf-8")),
-        "sourceIds": sorted({entry["sourceId"], "S15", "S18"}),
-        "referencePeriod": f"Present day, extents retrieved {entry['retrievedAt'][:10]}; Census 2021 small areas",
+        "sourceIds": sorted({entry["sourceId"], counts_entry["sourceId"], "S15", "S18"}),
+        "referencePeriod": (f"Counts at risk, {official['edition']} edition; present-day extents retrieved "
+                            f"{entry['retrievedAt'][:10]}; Census 2021 small areas"),
         "coverage": "England; Scotland, Wales and Northern Ireland listed as not covered",
         "provenance": "derived",
         "licence": OGL,
@@ -270,10 +349,13 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
         "expectedCadence": "quarterly",
         "retrieval": {
             "method": ("The online step (fetch-hazards) tested every small-area centroid (scenario family) against "
-                       "the national extents and kept the result; the figures are built from it offline."),
-            "source": f"{entry['url']} (sha256 {entry['sourceSha256'][:12]}…)",
-            "retrievedAt": entry["retrievedAt"],
-            "notes": ("Centroid-in-extent: the population-weighted centroid stands for the area, as the "
+                       "the national extents and kept the result; the figures are built from it offline. The "
+                       "Agency's counts are read from its two workbooks as published."),
+            "source": (f"{entry['url']} (sha256 {entry['sourceSha256'][:12]}…); "
+                       f"{counts_entry['url']} (sha256 {counts_entry['sha256'][:12]}…)"),
+            "retrievedAt": max(entry["retrievedAt"], counts_entry["retrievedAt"]),
+            "notes": ("The Agency's counts are homes at risk times an average household, and allow for defences "
+                      "failing or being overtopped. The exposure estimates do not. Centroid-in-extent: the population-weighted centroid stands for the area, as the "
                       "Scenario Lab's straight-line distances do. Defended extents assume defences work as "
                       "designed; undefended ones ignore them. Not a property-level or depth assessment."),
         },
@@ -291,6 +373,7 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
         "totals": doc["totals"],
         "layers": layers,
         "recount": entry["found"]["recount"],
+        "againstOfficialCounts": compare(doc["councils"], names),
         "councilsWithNoExposure": {d: sum(1 for r in doc["councils"] if r[d]["any"]["areas"] == 0) for d in DEFENCES},
     }
     report = reports_dir / f"hazards-qa-{snapshot}.json"

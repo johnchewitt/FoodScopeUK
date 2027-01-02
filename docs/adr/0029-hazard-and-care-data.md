@@ -109,3 +109,31 @@ Real figures changed how the two states are shown:
 - **A zero is explained** and never reads as "no risk": 49 councils have none with defences working, 33 without.
 - **More exposed with defences than without** is true, at one level of chance or both, for 36 councils, Great Yarmouth among them (13,147 residents against 8,645 at 1 in 1,000). The two sets of extents are modelled separately, and defences can send water elsewhere. The profile says so where it happens. This is why the two are never subtracted.
 - **The figures probably undercount.** The centroid test misses people at the edge of an area whose centre is dry. The Agency publishes its own counts of people at risk by local authority (RoFRS Key Summary Information); comparing with them is B93.
+
+## Fifth amendment — 2 January 2027 (the Agency's own counts lead)
+
+**Context.** B93 asked how our centroid estimates compare with the Environment Agency's own counts by council (S46, December 2026 edition). Compared as shares of people, because the Agency's people are homes times 2.38 and not Census residents:
+
+| | Agency: High, Medium and Low | Our estimate, defences working |
+|---|---|---|
+| England | 2,717,201 people, 4.3 % | 2,153,124 residents, 3.8 % |
+| Great Yarmouth | 17,657, 14.7 % | 13,147, 13.2 % |
+| Boston | 21,468, 27.6 % | 0, 0.0 % |
+| South Holland | 49,452, 45.3 % | 9,246, 9.7 % |
+| Manchester | 53,824, 8.2 % | 49,237, 8.9 % |
+| York | 18,871, 8.5 % | 21,825, 10.8 % |
+
+- The estimate is within 1 point of the Agency in 136 councils and within 2 in 210. It is more than 5 points out in 14, most of all in South Holland, Boston, Fenland and East Lindsey.
+- In 49 councils the estimate is zero. The Agency counts 118,471 people at risk in them.
+- Two causes: the defended extents assume that every defence holds, while the Agency allows for failure and overtopping; and one centroid stands for a whole small area.
+- Without defences, the estimate follows the Agency's total including Very Low closely (correlation 0.96).
+
+**Decision.**
+- **The Agency's count is the headline**, on the card, in the profile and in the comparison. It is an official estimate, labelled as the Agency's.
+- **Our two estimates stay below it**, labelled as ours. They are the only figures that separate the two states of the defences.
+- **Very Low is stated apart**, never added to the headline.
+- **The comparison is rebuilt with the data** (`againstOfficialCounts` in `hazards-qa-<snapshot>.json`, every council listed).
+
+**For Scenario E.** "Without defences" alone is not the worst case: in Great Yarmouth it gives 8.7 %, against 17.0 % by the Agency at any chance. Taking an area in *either* extent gives 14.4 % there, 91.7 % in Boston and 6.6 % in England. Use either extent, and say that it is an estimate.
+
+**Consequences.** `hazard-flood-exposure` is schema version 3. `build-hazards` takes the extents and the counts from their own raw snapshots. The version 2 file is removed from `public/data`; its figures are unchanged in version 3.

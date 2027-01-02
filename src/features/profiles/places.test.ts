@@ -12,6 +12,7 @@ import {
   councilsBBox,
   floodExposure,
   moreExposedWithDefences,
+  officialFlood,
   placeFigures,
   type PlaceData,
 } from "./places";
@@ -31,7 +32,7 @@ const byCounty = JSON.parse(
   readRepoFile("tests/fixtures/care-homes-cqc-directory-2026-12-23.json"),
 ) as EstablishmentsCare;
 const flood = JSON.parse(
-  readRepoFile("public/data/snapshots/2026-12-31/hazard/flood-exposure.json"),
+  readRepoFile("public/data/snapshots/2027-01-02/hazard/flood-exposure.json"),
 ) as HazardFloodExposure;
 const lad = JSON.parse(
   readRepoFile("public/data/snapshots/2026-10-24/local/lad-indicators.json"),
@@ -132,7 +133,7 @@ describe("placeFigures states", () => {
   });
 });
 
-describe("flood exposure (S45, fetched 31 December 2026)", () => {
+describe("flood risk (S46, December 2026) and our estimates (S45, fetched 31 December 2026)", () => {
   const published = { listed: true, doc: flood, error: null };
   const row = (code: string) => flood.councils.find((r) => r.code === code)!;
 
@@ -162,26 +163,44 @@ describe("flood exposure (S45, fetched 31 December 2026)", () => {
     expect(moreExposedWithDefences(row("E07000136"))).toBe(false); // Boston
   });
 
-  it("the card gives both states, so that a zero with defences never stands alone (Boston)", () => {
+  it("the card leads with the Agency's own count, so a zero estimate never stands for no risk (Boston)", () => {
     const f = figure("E07000136", "flood", data({ flood: published }));
     if (f.state !== "ready") throw new Error("not ready");
-    expect(f.indicator.value).toBe(0);
-    expect(f.detail).toBe("91.7 % if no defences · 0.0 % with them");
+    expect(floodExposure(row("E07000136"), "defended").residents).toBe(0);
+    expect(Math.round(f.indicator.value!)).toBe(21_468);
+    expect(f.detail).toBe("27.6 % of people · Dec 2026");
+    expect(f.indicator.sourceIds).toEqual(["S46"]);
+    expect(f.indicator.provenance).toBe("official_estimate");
+    expect(provenanceProblems(f.indicator)).toEqual([]);
+    expect(f.indicator.method).toMatch(/9,020 homes .* 2\.38 people.*fail or are overtopped/);
+  });
+
+  it("adds the High, Medium and Low bands, and never the Very Low one", () => {
+    const gy = officialFlood(row("E07000145"));
+    expect(gy.homes).toBe(183 + 747 + 6_489);
+    expect(gy.people).toBeCloseTo(7_419 * 2.38, 2);
+    expect(gy.share).toBeCloseTo(0.1472, 4);
+    expect(gy.likelier).toBeCloseTo(930 * 2.38, 2);
+    expect(gy.veryLow).toBeCloseTo(1_147 * 2.38, 2);
+    for (const band of ["high", "medium", "low", "veryLow"] as const) {
+      const homes = flood.councils.reduce((n, r) => n + r.official.homes[band], 0);
+      expect(homes).toBe(flood.totals.official.homes[band]);
+    }
+    expect(officialFlood(row("E09000007"))).toMatchObject({ homes: 0, people: 0, share: 0 }); // Camden
   });
 
   it("both figures say what they assume, with complete provenance", () => {
     const c = council("E07000145");
-    const f = figure(c.code, "flood", data({ flood: published }));
-    if (f.state !== "ready") throw new Error("not ready");
+    const working = floodResidentsIndicator(c, flood, floodExposure(row(c.code), "defended"), "defended");
     const without = floodResidentsIndicator(c, flood, floodExposure(row(c.code), "undefended"), "undefended");
-    for (const i of [f.indicator, without]) {
+    for (const i of [working, without]) {
       expect(provenanceProblems(i)).toEqual([]);
       expect(i.sourceIds).toContain("S45");
       expect(i.referencePeriod).toBe("EA flood extents, present day (fetched 31 December 2026); Census 2021");
     }
-    expect(f.indicator.method).toMatch(/assumed to work as designed; a defence that fails is not modelled/);
+    expect(working.method).toMatch(/assumed to work as designed; a defence that fails is not modelled/);
     expect(without.method).toMatch(/Flood defences are ignored/);
-    expect(without.id).not.toBe(f.indicator.id);
+    expect(without.id).not.toBe(working.id);
   });
 });
 

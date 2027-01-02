@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://johnchewitt.github.io/FoodScopeUK/schemas/hazard-flood-exposure.schema.json",
   "title": "HazardFloodExposure",
-  "description": "Small areas and Census residents whose population-weighted centroid falls in the Environment Agency's present-day flood extents for rivers and the sea, per English council, with defences working as designed and with no defences (S45; ADR-0029 and its amendment of 31 December 2026). Centroid-in-extent is a stated approximation; not a property-level or depth assessment. The two states of the defences are not subtracted from each other. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-hazards`.",
+  "description": "Small areas and Census residents whose population-weighted centroid falls in the Environment Agency's present-day flood extents for rivers and the sea, per English council, with defences working as designed and with no defences (S45; ADR-0029 and its amendment of 31 December 2026). Centroid-in-extent is a stated approximation; not a property-level or depth assessment. Each council also carries the Agency's own counts of homes and people at risk (S46), which the app leads with. The two states of the defences are not subtracted from each other. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-hazards`.",
   "type": "object",
   "additionalProperties": false,
   "definitions": {
@@ -35,12 +35,94 @@
           "description": "In that extent or the 1 in 1,000 a year extent; each area once."
         }
       }
+    },
+    "Official": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["homes", "people", "sharePercent"],
+      "description": "The Environment Agency's own counts (S46) by chance in any year, allowing for defences and for their failure: high 1 in 30 or more, medium 1 in 100 to 1 in 30, low 1 in 1,000 to 1 in 100, veryLow less than 1 in 1,000.",
+      "properties": {
+        "homes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["high", "medium", "low", "veryLow"],
+          "description": "Residential properties at risk.",
+          "properties": {
+            "high": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "medium": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "low": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "veryLow": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "people": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["high", "medium", "low", "veryLow"],
+          "description": "Homes at risk times the average household size, as published.",
+          "properties": {
+            "high": {
+              "type": "number",
+              "minimum": 0
+            },
+            "medium": {
+              "type": "number",
+              "minimum": 0
+            },
+            "low": {
+              "type": "number",
+              "minimum": 0
+            },
+            "veryLow": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "sharePercent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["high", "medium", "low", "veryLow"],
+          "description": "Per cent of all people in the council, on the Agency's own base.",
+          "properties": {
+            "high": {
+              "type": "number",
+              "minimum": 0
+            },
+            "medium": {
+              "type": "number",
+              "minimum": 0
+            },
+            "low": {
+              "type": "number",
+              "minimum": 0
+            },
+            "veryLow": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
     }
   },
   "required": [
     "schemaVersion",
     "snapshot",
     "product",
+    "extentsRetrieved",
+    "official",
     "layers",
     "method",
     "totals",
@@ -50,7 +132,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 2
+      "const": 3
     },
     "snapshot": {
       "type": "string",
@@ -58,6 +140,29 @@
     },
     "product": {
       "type": "string"
+    },
+    "extentsRetrieved": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "The day the extents were fetched."
+    },
+    "official": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["product", "edition", "householdSize"],
+      "properties": {
+        "product": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "householdSize": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
     },
     "layers": {
       "type": "array",
@@ -91,7 +196,15 @@
     "totals": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["areas", "population", "defended", "undefended", "notNested", "outsideEngland"],
+      "required": [
+        "areas",
+        "population",
+        "defended",
+        "undefended",
+        "notNested",
+        "outsideEngland",
+        "official"
+      ],
       "properties": {
         "areas": {
           "type": "integer",
@@ -129,6 +242,9 @@
           "type": "integer",
           "minimum": 0,
           "description": "Centroids outside England that fall in an extent (artefacts of the product's edge), reported and excluded."
+        },
+        "official": {
+          "$ref": "#/definitions/Official"
         }
       }
     },
@@ -138,7 +254,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "areas", "population", "defended", "undefended"],
+        "required": ["code", "areas", "population", "defended", "undefended", "official"],
         "properties": {
           "code": {
             "type": "string",
@@ -159,6 +275,9 @@
           },
           "undefended": {
             "$ref": "#/definitions/Exposure"
+          },
+          "official": {
+            "$ref": "#/definitions/Official"
           }
         }
       }

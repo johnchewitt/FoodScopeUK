@@ -118,7 +118,9 @@ def main(argv: list[str] | None = None) -> int:
     fh.add_argument("--scenario-snapshot", required=True, help="scenario family snapshot holding closure-gb.json: the national file is reduced to the extents each small area falls in before it is deleted")
 
     bh = sub.add_parser("build-hazards", help="OFFLINE: EA flood extents + published small-area centroids → <out>/snapshots/<snapshot>/hazard/ + reports/hazards-qa-<snapshot>.json")
-    bh.add_argument("--snapshot", required=True, help="raw ea snapshot YYYY-MM-DD")
+    bh.add_argument("--snapshot", required=True, help="output snapshot YYYY-MM-DD")
+    bh.add_argument("--extents-snapshot", required=True, help="raw ea snapshot holding the areas derived from the extents (S45)")
+    bh.add_argument("--counts-snapshot", required=True, help="raw ea snapshot holding the Agency's own counts by council (S46)")
     bh.add_argument("--scenario-snapshot", required=True, help="scenario family snapshot holding closure-gb.json (the small areas)")
     bh.add_argument("--local-snapshot", required=True, help="local family snapshot holding lad-indicators.json")
     bh.add_argument("--out", default=None, help="output root (default: public/data)")
@@ -299,7 +301,8 @@ def main(argv: list[str] | None = None) -> int:
             written = build_hazards(
                 args.snapshot,
                 HazardsInputs(
-                    raw_folder=RAW / "ea" / args.snapshot,
+                    raw_folder=RAW / "ea" / args.extents_snapshot,
+                    counts_folder=RAW / "ea" / args.counts_snapshot,
                     scenario_dir=DATA_DIR / "snapshots" / args.scenario_snapshot / "scenario",
                     lad_indicators=DATA_DIR / "snapshots" / args.local_snapshot / "local" / "lad-indicators.json",
                 ),

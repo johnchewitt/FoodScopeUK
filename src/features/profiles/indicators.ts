@@ -12,7 +12,7 @@ import type { HazardFloodExposure } from "@/types/generated/hazard-flood-exposur
 import type { IdentifiersCouncilCounts } from "@/types/generated/identifiers-council-counts";
 import type { Indicator } from "@/types/indicator";
 import type { CouncilRow } from "./model";
-import type { CareAuthority, Defences, FloodExposure } from "./places";
+import type { CareAuthority, Defences, FloodExposure, OfficialFlood } from "./places";
 
 export const STORES_PERIOD = "June 2026 (GEOLYTIX v46)";
 export const POPULATION_PERIOD = "Mid-2025";
@@ -527,6 +527,26 @@ export function careBedRateIndicator(
   };
 }
 
+/** The Environment Agency's own count (S46): the figure the profile leads with. */
+export function floodOfficialIndicator(
+  c: CouncilRow,
+  doc: HazardFloodExposure,
+  e: OfficialFlood,
+): Indicator<number> {
+  return {
+    id: "profile.flood_official",
+    label: "People at risk of flooding (Environment Agency)",
+    value: e.people,
+    unit: "residents",
+    provenance: "official_estimate",
+    sourceIds: ["S46"],
+    referencePeriod: `Environment Agency, ${formatMonth(doc.official.edition)}`,
+    coverage: area(c),
+    method: `The Environment Agency's High, Medium and Low bands added together: ${formatCount(e.homes)} homes where the yearly chance of flooding from rivers or the sea is 1 in 1,000 or more, times an average household of ${doc.official.householdSize} people. It takes account of flood defences and of the chance that they fail or are overtopped. People are estimated from homes, so the figure is not a Census count. Surface water is not included. England only.`,
+    scope: "local",
+  };
+}
+
 export function floodResidentsIndicator(
   c: CouncilRow,
   doc: HazardFloodExposure,
@@ -536,12 +556,12 @@ export function floodResidentsIndicator(
   const working = defences === "defended";
   return {
     id: working ? "profile.flood_residents" : "profile.flood_residents_undefended",
-    label: `Residents exposed to flooding, ${working ? "defences working" : "without defences"}`,
+    label: `Flood exposure (our estimate), ${working ? "defences working" : "without defences"}`,
     value: e.residents,
     unit: "residents",
     provenance: "derived",
     sourceIds: ["S45", "S15", "S18"],
-    referencePeriod: `EA flood extents, present day (fetched ${formatDay(doc.snapshot)}); Census 2021`,
+    referencePeriod: `EA flood extents, present day (fetched ${formatDay(doc.extentsRetrieved)}); Census 2021`,
     coverage: area(c),
     method: `Census residents of the ${formatCount(e.areas)} small areas whose population-weighted centroid falls in the Environment Agency's present-day 1 in 1,000 a year flood extent for rivers and the sea, or in the likelier 1 in 100 (rivers) or 1 in 200 (sea) extent. ${working ? "Flood defences are assumed to work as designed; a defence that fails is not modelled." : "Flood defences are ignored, as if there were none; this is not a model of one failing."} The centroid stands for the whole area. Estimated exposure: not a property-level or depth assessment, and never a forecast. England only.`,
     scope: "local",

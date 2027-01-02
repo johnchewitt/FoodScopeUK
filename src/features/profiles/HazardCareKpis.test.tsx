@@ -80,7 +80,7 @@ const byCounty = {
 const real = { ...baseFiles, "data/manifest.json": manifestText };
 const withoutFlood = { ...baseFiles, "data/manifest.json": manifestWithoutFlood() };
 
-describe("Profile care homes (CQC) and flood exposure (S45), real data", { timeout: 40_000 }, () => {
+describe("Profile care homes (CQC) and flood risk (S45, S46), real data", { timeout: 40_000 }, () => {
   it("Manchester: the council's own care homes, with the rate and England's beside it", async () => {
     stubFetch(real);
     renderAt("?m=profiles&lad=E08000003");
@@ -131,16 +131,21 @@ describe("Profile care homes (CQC) and flood exposure (S45), real data", { timeo
     }
   });
 
-  it("Great Yarmouth: flood exposure in both states, with the reason one is not above the other", async () => {
+  it("Great Yarmouth: the Agency's count first, then our estimates in both states", async () => {
     stubFetch(real);
     renderAt("?m=profiles&lad=E07000145");
     const card = await within(kpis()).findByRole(
       "article",
-      { name: "Residents exposed to flooding, defences working" },
+      { name: "People at risk of flooding (Environment Agency)" },
       { timeout: 20_000 },
     );
-    expect(await within(card).findByText("13,100", {}, { timeout: 20_000 })).toBeInTheDocument();
-    expect(card).toHaveTextContent(/8\.7 % if no defences · 13\.2 % with them/);
+    expect(await within(card).findByText("17,700", {}, { timeout: 20_000 })).toBeInTheDocument();
+    expect(card).toHaveTextContent(/14\.7 % of people · Dec 2026/);
+    expect(places()).toHaveTextContent(
+      /14\.7 % of people, in 7,419 homes\. 2,200 where .* Another 2,700 live where/,
+    );
+    expect(places()).toHaveTextContent(/so quote that one/);
+    expect(places()).toHaveTextContent(/Do not read this as the worst case/);
     expect(places()).toHaveTextContent(/13\.2 % of residents\. None of them where the yearly chance/);
     expect(places()).toHaveTextContent(/without defences.*8,600.*8\.7 % of residents\. All of them/);
     expect(places()).toHaveTextContent(/more residents are exposed with defences than without/);
@@ -148,31 +153,35 @@ describe("Profile care homes (CQC) and flood exposure (S45), real data", { timeo
     expect(places()).not.toHaveTextContent("4,500");
   });
 
-  it("Boston: nobody exposed with defences is explained, beside the 92 % without them", async () => {
+  it("Boston: the Agency counts 21,500 at risk where our estimate with defences is nobody", async () => {
     stubFetch(real);
     renderAt("?m=profiles&lad=E07000136");
     const card = await within(kpis()).findByRole(
       "article",
-      { name: "Residents exposed to flooding, defences working" },
+      { name: "People at risk of flooding (Environment Agency)" },
       { timeout: 20_000 },
     );
-    await within(card).findByText("0", {}, { timeout: 20_000 });
-    expect(card).toHaveTextContent(/91\.7 % if no defences/);
+    await within(card).findByText("21,500", {}, { timeout: 20_000 });
+    expect(card).toHaveTextContent(/27\.6 % of people/);
+    expect(places()).toHaveTextContent(/failing or being overtopped/);
     expect(places()).toHaveTextContent(/That does not mean no risk/);
     expect(places()).toHaveTextContent(/64,700/);
     expect(places()).not.toHaveTextContent(/more residents are exposed with defences than without/);
   });
 
-  it("the comparison gives both states with shares, and the gap for a nation the data omits", async () => {
+  it("the comparison gives the Agency's count and both estimates with shares, and the gap for another nation", async () => {
     stubFetch(real);
     renderAt("?m=profiles&lad=E08000003&cmp=S12000036");
-    await within(kpis()).findByText("49,200", {}, { timeout: 20_000 });
+    await within(kpis()).findByText("53,800", {}, { timeout: 20_000 });
     await userEvent.click(screen.getAllByRole("button", { name: /compar/i })[0]!);
     const row = (name: RegExp) => screen.getByRole("rowheader", { name }).closest("tr")!;
-    expect(await screen.findByRole("rowheader", { name: /flooding, defences working/ })).toBeInTheDocument();
-    expect(row(/flooding, defences working/)).toHaveTextContent(/49,200.*8\.9 % of residents/);
-    expect(row(/flooding, without defences/)).toHaveTextContent(/49,200.*8\.9 % of residents/);
-    expect(row(/flooding, without defences/)).toHaveTextContent(/Data unavailable/);
+    expect(await screen.findByRole("rowheader", { name: /^People at risk of flooding/ })).toBeInTheDocument();
+    expect(row(/^People at risk of flooding/)).toHaveTextContent(
+      /53,800.*8\.2 % of people.*Data unavailable/,
+    );
+    expect(row(/our estimate\), defences working/)).toHaveTextContent(/49,200.*8\.9 % of residents/);
+    expect(row(/our estimate\), without defences/)).toHaveTextContent(/49,200.*8\.9 % of residents/);
+    expect(row(/our estimate\), without defences/)).toHaveTextContent(/Data unavailable/);
   });
 
   it("says when flood exposure is not published, in plain words", async () => {

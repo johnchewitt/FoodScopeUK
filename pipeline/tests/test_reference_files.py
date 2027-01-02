@@ -269,3 +269,17 @@ def test_stage7_set_fetches_every_lsoa_centroid_and_scotlands_data_zones(monkeyp
     assert q.count_url().endswith("query?where=1%3D1&returnCountOnly=true&f=json")
     assert all(f.url.startswith("https://") and f.url.endswith(".zip") for f in s7.SCOTGOV_FILES)
 
+
+def test_flood_counts_set_fetches_the_agencys_own_counts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from foodscope_pipeline.sources import flood_count_files
+
+    calls: list[tuple[str, tuple, tuple]] = []
+
+    def fake_fetch(snapshot, raw_root, files=None, queries=None):  # noqa: ANN001
+        calls.append((raw_root.name, files, queries))
+        return raw_root / snapshot
+
+    monkeypatch.setattr(ons_files, "fetch", fake_fetch)
+    monkeypatch.setattr(cli, "RAW", tmp_path)
+    assert cli.main(["fetch-reference", "--snapshot", "2027-01-02", "--set", "flood-counts"]) == 0
+    assert calls == [("ea", flood_count_files.EA_FILES, ())]

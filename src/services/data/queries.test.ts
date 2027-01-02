@@ -65,14 +65,14 @@ describe("summariseFreshness", () => {
     const f = summariseFreshness(manifest, "success");
     expect(f.state).toBe("current");
     // Several families (Stage 5 on): the pill shows the date range; the detail names each family.
-    expect(f.label).toBe("Data 2026-10-24 to 2026-12-31");
-    expect(f.short).toBe("Data 24 Oct – 31 Dec");
+    expect(f.label).toBe("Data 2026-10-24 to 2027-01-02");
+    expect(f.short).toBe("Data 24 Oct – 2 Jan");
     expect(f.detail).toMatch(
       /its own latest snapshot: trade 2026-10-26, stores and population 2026-10-24, small areas 2026-10-25, council context and uk production 2026-10-26, ni food register 2026-10-24/,
     );
     // Release 2 families have display names too (Stages 10 and 11).
     expect(f.detail).toMatch(/care homes 2026-12-30/);
-    expect(f.detail).toMatch(/flood exposure 2026-12-31/);
+    expect(f.detail).toMatch(/flood exposure 2027-01-02/);
     expect(familySnapshot(manifest, "trade")).toBe("2026-10-26");
     expect(familySnapshot(manifest, "local")).toBe("2026-10-24");
     expect(familySnapshot(manifest, "areas")).toBe("2026-10-25");
