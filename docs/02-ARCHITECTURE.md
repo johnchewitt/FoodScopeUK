@@ -71,10 +71,10 @@ Versions checked on the npm registry on **23 October 2026**. The lockfile pins e
 | Common components | `@arcgis/common-components` | 5.1.27 | Transitive dependency of map components; declared directly so its asset path can be set in local-asset mode (ADR-0014). |
 | Design system | `@esri/calcite-components` | **5.1.2** (`~5.1.2`) | Esri's version matrix pairs SDK 5.1 with Calcite 5.1; npm `latest` is 5.2.0, so **pin to 5.1.x** to stay aligned. |
 | UI framework | `react`, `react-dom` | 19.3.1 (`^19.3.0`) | React 19 supports custom elements natively. |
-| Build | `vite` | 8.3.5 (`^8.3.0`) | |
+| Build | `vite` | 8.3.8 (`^8.3.0`) | |
 | | `@vitejs/plugin-react` | 6.1.2 | Requires Vite ^8. |
-| Language | `typescript` | **6.0.3** (`~6.0.3`) | npm `latest` is 7.0.2, but `typescript-eslint` 8.72 supports `<6.1.0`. **Do not use TS 7** until the lint toolchain supports it. |
-| Lint | `eslint` 10.x, `typescript-eslint` 8.72 | | Flat config. |
+| Language | `typescript` | **6.0.3** (`~6.0.3`) | npm `latest` is 7.0.2, but `typescript-eslint` 8.73 supports `<6.1.0`. **Do not use TS 7** until the lint toolchain supports it. |
+| Lint | `eslint` 10.x, `typescript-eslint` 8.73 | | Flat config. |
 | Charts | `echarts` | 6.1.0 | Imported from `echarts/core` with only the charts/components used; thin in-house `useEChart` hook (no wrapper dependency). |
 | Server state | `@tanstack/react-query` | 5.104.x | Static snapshots: `staleTime: Infinity`. |
 | Client state | `zustand` | 5.0.x | Slices + URL sync middleware. |
