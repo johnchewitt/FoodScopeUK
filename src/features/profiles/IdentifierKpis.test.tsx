@@ -160,8 +160,8 @@ describe("Profile identifier figures (Release 2, Stage 10)", { timeout: 40_000 }
     expect(await within(kpis()).findByText("65,613", {}, { timeout: 20_000 })).toBeInTheDocument();
     expect(kpi("Streets (USRN)")).toHaveTextContent("3,408");
     expect(places()).toHaveTextContent(/Not all are homes or buildings/);
-    // Flood exposure is now the only figure missing.
-    expect(kpi("Not published yet")).toHaveTextContent(/1 figure/);
+    // Every figure is published for an English council, so nothing is listed as missing.
+    expect(within(kpis()).queryByRole("article", { name: "Not published yet" })).toBeNull();
     expect(places()).not.toHaveTextContent(/OS Open UPRN have not been published/);
   });
 

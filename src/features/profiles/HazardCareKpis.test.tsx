@@ -21,73 +21,14 @@ const baseFiles: Record<string, string> = {
   ),
 };
 
-// The care homes are the committed CQC data. The flood figures are an obviously synthetic fixture
-// for Manchester (E08000003): no Environment Agency data has been fetched yet (gate G22).
-const FLOOD_PATH = "snapshots/2026-12-29/hazard/flood-exposure.json";
-const floodDoc = {
-  schemaVersion: 1,
-  snapshot: "2026-12-29",
-  product: "Risk of Flooding from Rivers and Sea (RoFRS)",
-  bandField: "prob_4band",
-  bands: ["High", "Low", "Very Low"],
-  method: "synthetic fixture",
-  totals: { smallAreas: 10, population: 40000, flagged: 8, multiBand: 1, outsideEngland: 0 },
-  councils: [
-    {
-      code: "E08000003",
-      areas: 10,
-      population: 40000,
-      bands: {
-        High: { areas: 2, population: 3400 },
-        Low: { areas: 1, population: 600 },
-        "Very Low": { areas: 5, population: 9000 },
-      },
-    },
-  ],
-  notCovered: { nations: ["Scotland", "Wales", "Northern Ireland"], reason: "RoFRS covers England." },
-};
-
-function dataset(id: string, path: string, schemaId: string, title: string, bytes: number) {
-  return {
-    id,
-    title,
-    role: "statistical",
-    path,
-    format: "json",
-    schemaId,
-    sha256: "0".repeat(64),
-    bytes,
-    sourceIds: ["S43"],
-    referencePeriod: "synthetic fixture",
-    coverage: "England",
-    provenance: "derived",
-    licence: "Open Government Licence v3.0",
-    attribution: "Synthetic fixture.",
-    expectedCadence: "quarterly",
-    retrieval: {
-      method: "test fixture",
-      source: "synthetic",
-      retrievedAt: "2026-12-29T12:00:00Z",
-      notes: "Obviously synthetic unit-test fixture.",
-    },
-  };
-}
-
-function manifestWithFlood(): string {
+/** The data index as it was before the flood figures were published. */
+function manifestWithoutFlood(): string {
   const manifest = JSON.parse(manifestText) as {
     snapshots: Record<string, string>;
-    datasets: unknown[];
+    datasets: { id: string }[];
   };
-  manifest.snapshots.hazard = "2026-12-29";
-  manifest.datasets.push(
-    dataset(
-      "hazard.flood_exposure",
-      FLOOD_PATH,
-      "hazard-flood-exposure",
-      "Flood exposure (synthetic)",
-      JSON.stringify(floodDoc).length,
-    ),
-  );
+  delete manifest.snapshots.hazard;
+  manifest.datasets = manifest.datasets.filter((d) => d.id !== "hazard.flood_exposure");
   return JSON.stringify(manifest);
 }
 
@@ -137,13 +78,9 @@ const byCounty = {
   ),
 };
 const real = { ...baseFiles, "data/manifest.json": manifestText };
-const withFlood = {
-  ...baseFiles,
-  "data/manifest.json": manifestWithFlood(),
-  [`data/${FLOOD_PATH}`]: JSON.stringify(floodDoc),
-};
+const withoutFlood = { ...baseFiles, "data/manifest.json": manifestWithoutFlood() };
 
-describe("Profile care homes (CQC, real data) and flood exposure (Stage 11)", { timeout: 40_000 }, () => {
+describe("Profile care homes (CQC) and flood exposure (S45), real data", { timeout: 40_000 }, () => {
   it("Manchester: the council's own care homes, with the rate and England's beside it", async () => {
     stubFetch(real);
     renderAt("?m=profiles&lad=E08000003");
@@ -194,22 +131,52 @@ describe("Profile care homes (CQC, real data) and flood exposure (Stage 11)", { 
     }
   });
 
-  it("flood exposure leaves out the Very Low band and is read as a share of residents", async () => {
-    stubFetch(withFlood);
-    renderAt("?m=profiles&lad=E08000003");
+  it("Great Yarmouth: flood exposure in both states, with the reason one is not above the other", async () => {
+    stubFetch(real);
+    renderAt("?m=profiles&lad=E07000145");
     const card = await within(kpis()).findByRole(
       "article",
-      { name: "Residents exposed to flooding (RoFRS)" },
+      { name: "Residents exposed to flooding, defences working" },
       { timeout: 20_000 },
     );
-    // 3,400 (High) + 600 (Low) of 40,000; the 9,000 in Very Low are not counted.
-    expect(await within(card).findByText("4,000", {}, { timeout: 20_000 })).toBeInTheDocument();
-    expect(card).toHaveTextContent(/10\.0 % of residents · estimated exposure/);
-    expect(places()).toHaveTextContent(/3,400 where the chance is 1 % or more/);
+    expect(await within(card).findByText("13,100", {}, { timeout: 20_000 })).toBeInTheDocument();
+    expect(card).toHaveTextContent(/8\.7 % if no defences · 13\.2 % with them/);
+    expect(places()).toHaveTextContent(/13\.2 % of residents\. None of them where the yearly chance/);
+    expect(places()).toHaveTextContent(/without defences.*8,600.*8\.7 % of residents\. All of them/);
+    expect(places()).toHaveTextContent(/more residents are exposed with defences than without/);
+    // Never a difference between the two, which would read as people protected (or put at risk).
+    expect(places()).not.toHaveTextContent("4,500");
   });
 
-  it("says flood exposure is not published yet, in plain words", async () => {
+  it("Boston: nobody exposed with defences is explained, beside the 92 % without them", async () => {
     stubFetch(real);
+    renderAt("?m=profiles&lad=E07000136");
+    const card = await within(kpis()).findByRole(
+      "article",
+      { name: "Residents exposed to flooding, defences working" },
+      { timeout: 20_000 },
+    );
+    await within(card).findByText("0", {}, { timeout: 20_000 });
+    expect(card).toHaveTextContent(/91\.7 % if no defences/);
+    expect(places()).toHaveTextContent(/That does not mean no risk/);
+    expect(places()).toHaveTextContent(/64,700/);
+    expect(places()).not.toHaveTextContent(/more residents are exposed with defences than without/);
+  });
+
+  it("the comparison gives both states with shares, and the gap for a nation the data omits", async () => {
+    stubFetch(real);
+    renderAt("?m=profiles&lad=E08000003&cmp=S12000036");
+    await within(kpis()).findByText("49,200", {}, { timeout: 20_000 });
+    await userEvent.click(screen.getAllByRole("button", { name: /compar/i })[0]!);
+    const row = (name: RegExp) => screen.getByRole("rowheader", { name }).closest("tr")!;
+    expect(await screen.findByRole("rowheader", { name: /flooding, defences working/ })).toBeInTheDocument();
+    expect(row(/flooding, defences working/)).toHaveTextContent(/49,200.*8\.9 % of residents/);
+    expect(row(/flooding, without defences/)).toHaveTextContent(/49,200.*8\.9 % of residents/);
+    expect(row(/flooding, without defences/)).toHaveTextContent(/Data unavailable/);
+  });
+
+  it("says when flood exposure is not published, in plain words", async () => {
+    stubFetch(withoutFlood);
     renderAt("?m=profiles&lad=E08000003");
     await within(kpis()).findByText("588,300", {}, { timeout: 20_000 });
     expect(places()).toHaveTextContent(/The flood exposure figures have not been published yet/);
@@ -217,7 +184,7 @@ describe("Profile care homes (CQC, real data) and flood exposure (Stage 11)", { 
   });
 
   it("states the England-only coverage for the other nations, never zeros (P11)", async () => {
-    stubFetch(withFlood);
+    stubFetch(real);
     renderAt("?m=profiles&lad=S12000036");
     await within(kpis()).findByText("531,400", {}, { timeout: 20_000 });
     expect(within(kpis()).queryByRole("article", { name: "Registered care homes (CQC)" })).toBeNull();

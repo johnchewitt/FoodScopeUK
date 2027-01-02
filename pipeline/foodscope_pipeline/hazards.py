@@ -1,19 +1,23 @@
 """Build the hazard family: flood exposure per council (Release 2, Stage 11; ADR-0029).
 
-Offline: reads an Environment Agency flood extent file the online step cached (`fetch-hazards`,
-S43 RoFRS first), the published UK small areas (the scenario family's closure inputs: every
-small area's population-weighted centroid in EPSG:27700, S15–S18) and the published council
-list, and writes `<out_root>/snapshots/<snapshot>/hazard/`:
+Two steps on the published UK small areas (the scenario family's closure inputs: every small
+area's population-weighted centroid in EPSG:27700, S15–S18) and the Environment Agency's national
+flood extents (S45):
 
-- `flood-exposure.json`: per English council, the small areas and Census population whose
-  population-weighted centroid falls in an extent of each risk band, plus the band values as
-  found in the data. A centroid in more than one band is summarised under the most severe and
-  counted (`multiBand`), never twice. Scotland, Wales and Northern Ireland are listed as not
-  covered — RoFRS is an England product — never zero-padded.
+- `derive_area_flags` (online, inside `fetch-hazards`): which of the extents each small area's
+  centroid falls in, one column per extent layer, with an independent recount of two councils.
+- `build_hazards` (offline): `<out_root>/snapshots/<snapshot>/hazard/flood-exposure.json`, per
+  English council the small areas and Census residents exposed, with defences working and with no
+  defences, at each likelihood. Scotland, Wales and Northern Ireland are listed as not covered —
+  the extents are an England product — never zero-padded.
+
+`higher` is the 1 in 100 (rivers) / 1 in 200 (sea) extent; `any` is that or the 1 in 1,000 extent.
+The two states of the defences are never subtracted from each other: a defence can also send water
+elsewhere, so the difference is not "people protected".
 
 Centroid-in-extent is a stated approximation (the centroid stands for the area, as the Scenario
-Lab's distances do); the method travels with every figure. The per-council display extents for
-the map wait for size evidence (B82). Deterministic: same inputs, same output bytes.
+Lab's distances do); the method travels with every figure. The extents are not drawn on the map yet
+(B82). Deterministic: same inputs, same output bytes.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ import csv
 import hashlib
 import json
 import logging
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -32,12 +37,17 @@ import shapely
 logger = logging.getLogger(__name__)
 
 FAMILY = "hazard"
+SOURCE = "ea.rs_extents"
+PRODUCT = "Rivers and Sea defended and undefended flood risk extents - present day"
 OGL = "Open Government Licence v3.0"
 EA_ATTRIBUTION = "© Environment Agency copyright and/or database right 2026. All rights reserved."
-# RoFRS bands from most to least severe; the data's own values are recorded and must be a subset.
-BAND_ORDER = ("High", "Medium", "Low", "Very Low")
-BAND_FIELD_CANDIDATES = ("prob_4band", "risk_band", "risk")
-BATCH_FEATURES = 100_000
+DEFENCES = ("defended", "undefended")
+LIKELIHOODS = ("higher", "lower")
+FLAGS = tuple(f"{d}_{k}" for d in DEFENCES for k in LIKELIHOODS)
+# Recounted by a second method while the file is in hand (gate G22): Great Yarmouth, coastal and the
+# Release 2 pilot, and York, inland.
+RECOUNT_COUNCILS = ("E07000145", "E06000014")
+BATCH_FEATURES = 20_000
 
 
 class HazardsBuildError(RuntimeError):
@@ -49,7 +59,6 @@ class HazardsInputs:
     raw_folder: Path          # pipeline/raw/ea/<snapshot>/
     scenario_dir: Path        # public/data/snapshots/<scenario>/scenario/
     lad_indicators: Path      # public/data/snapshots/<local>/local/lad-indicators.json
-    extent_file: Path | None = None  # overrides the committed data file (online-step processing)
 
 
 def read_small_areas(scenario_dir: Path) -> dict:
@@ -69,78 +78,103 @@ def read_small_areas(scenario_dir: Path) -> dict:
     }
 
 
-def band_areas(vector_path: str, x: np.ndarray, y: np.ndarray,
-               band_candidates: tuple[str, ...] = BAND_FIELD_CANDIDATES, batch: int = BATCH_FEATURES) -> dict:
-    """Each centroid's most severe band (None = in no extent), read from the extents in batches.
+def _squash(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower())
 
-    The national RoFRS file is far larger than memory allows for, so polygons are read `batch` at a
-    time and tested against an index of the centroids. Returns the band field and values found, the
-    severest band per centroid, how many centroids fell in several bands and the null geometries.
-    """
+
+def match_layers(vector_path: str, wanted: list[dict]) -> dict[str, str]:
+    """Flag → the layer's name in the file. Case and punctuation may differ; anything else stops."""
     import pyogrio
 
-    layers = [str(name) for name, _ in pyogrio.list_layers(vector_path)]
-    if len(layers) != 1:
-        raise HazardsBuildError(f"{vector_path}: expected one layer, found {layers}")
-    info = pyogrio.read_info(vector_path, layer=layers[0], force_feature_count=True)
-    if "27700" not in str(info["crs"]):
-        raise HazardsBuildError(f"{vector_path}: CRS is {info['crs']}, expected EPSG:27700")
-    fields = [str(n) for n in info["fields"]]
-    lower = {f.lower(): f for f in fields}
-    band_field = next((lower[c.lower()] for c in band_candidates if c.lower() in lower), None)
-    if band_field is None:
-        raise HazardsBuildError(f"{vector_path}: no band field among {band_candidates}; fields {fields}")
+    if tuple(sorted(w["id"] for w in wanted)) != tuple(sorted(FLAGS)):
+        raise HazardsBuildError(f"config: layer ids must be {FLAGS}, found {[w['id'] for w in wanted]}")
+    present = [str(name) for name, _ in pyogrio.list_layers(vector_path)]
+    out: dict[str, str] = {}
+    for w in wanted:
+        hits = [n for n in present if _squash(n) == _squash(w["layer"])]
+        if len(hits) != 1:
+            raise HazardsBuildError(f"layer {w['layer']} not found once in the file; layers there: {present}")
+        crs = str(pyogrio.read_info(vector_path, layer=hits[0])["crs"])
+        if "27700" not in crs:
+            raise HazardsBuildError(f"{hits[0]}: CRS is {crs}, expected EPSG:27700")
+        out[w["id"]] = hits[0]
+    return out
 
+
+def centroids_in_layer(vector_path: str, layer: str, x: np.ndarray, y: np.ndarray,
+                       batch: int = BATCH_FEATURES) -> tuple[np.ndarray, dict]:
+    """Whether each centroid falls in the layer, read `batch` polygons at a time (the national file
+    is larger than memory allows for), with the feature and null-geometry counts."""
+    import pyogrio
+
+    features = int(pyogrio.read_info(vector_path, layer=layer, force_feature_count=True)["features"])
+    if features == 0:
+        raise HazardsBuildError(f"{layer}: no features")
     tree = shapely.STRtree(shapely.points(np.column_stack([x, y])))
-    in_band = {b: np.zeros(len(x), dtype=bool) for b in BAND_ORDER}
-    present: set[str] = set()
-    features, done, null_geometries = int(info["features"]), 0, 0
+    inside = np.zeros(len(x), dtype=bool)
+    done = nulls = 0
     while done < features:
-        _, _, wkb, (bands,) = pyogrio.raw.read(vector_path, layer=layers[0], columns=[band_field],
-                                               skip_features=done, max_features=batch)
+        _, _, wkb, _ = pyogrio.raw.read(vector_path, layer=layer, columns=[], skip_features=done, max_features=batch)
         if len(wkb) == 0:
-            raise HazardsBuildError(f"{vector_path}: read stalled at {done} of {features} features")
+            raise HazardsBuildError(f"{layer}: read stalled at {done} of {features} features")
         geoms = shapely.from_wkb(wkb)
-        labels = np.array([str(b) for b in bands], dtype=object)
-        unknown = sorted(set(labels) - set(BAND_ORDER))
-        if unknown:
-            raise HazardsBuildError(
-                f"{vector_path}: band values not in {BAND_ORDER}: {unknown} (field {band_field})")
-        null_geometries += int(shapely.is_missing(geoms).sum())
-        present.update(labels[~shapely.is_missing(geoms)])
-        poly_idx, pt_idx = tree.query(geoms, predicate="intersects")
-        for band in set(labels[poly_idx]):
-            in_band[band][pt_idx[labels[poly_idx] == band]] = True
+        nulls += int(shapely.is_missing(geoms).sum())
+        inside[tree.query(geoms, predicate="intersects")[1]] = True
         done += len(wkb)
-
-    severest: list[str | None] = [None] * len(x)
-    for band in reversed(BAND_ORDER):  # least severe first, so the most severe is written last
-        for i in np.flatnonzero(in_band[band]):
-            severest[i] = band
-    multi = int((sum(m.astype(np.int64) for m in in_band.values()) > 1).sum())
-    return {"bandField": band_field, "bands": [b for b in BAND_ORDER if b in present], "severest": severest,
-            "multiBand": multi, "features": features, "nullGeometries": null_geometries}
+        logger.info("%s: %d of %d polygons", layer, done, features)
+    return inside, {"features": features, "nullGeometries": nulls}
 
 
-def derive_area_bands(vector_path: str, scenario_dir: Path) -> tuple[bytes, dict]:
-    """The committed derivation for a file too large to commit: `code,band` per flagged small area."""
+def recount_council(vector_path: str, layer: str, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """The same question asked another way: GDAL's own spatial filter, one centroid at a time."""
+    import pyogrio
+
+    return np.array([len(pyogrio.raw.read(vector_path, layer=layer, columns=[], mask=shapely.Point(px, py))[2]) > 0
+                     for px, py in zip(x, y, strict=True)], dtype=bool)
+
+
+def derive_area_flags(vector_path: str, scenario_dir: Path, wanted: list[dict],
+                      batch: int = BATCH_FEATURES) -> tuple[bytes, dict]:
+    """What is kept of the national file: `code` and one 0/1 column per extent, flagged areas only."""
     areas = read_small_areas(scenario_dir)
-    found = band_areas(vector_path, areas["x"], areas["y"])
-    flagged = sorted((c, b) for c, b in zip(areas["code"], found["severest"], strict=True) if b is not None)
-    body = "code,band\n" + "".join(f"{c},{b}\n" for c, b in flagged)
-    return body.encode("utf-8"), {k: v for k, v in found.items() if k != "severest"}
+    names = match_layers(vector_path, wanted)
+    columns: dict[str, np.ndarray] = {}
+    layers: dict[str, dict] = {}
+    recount: dict[str, dict] = {}
+    council = np.array(areas["council"])
+    for flag in FLAGS:
+        columns[flag], counts = centroids_in_layer(vector_path, names[flag], areas["x"], areas["y"], batch)
+        layers[flag] = {"layer": names[flag], **counts}
+        for code in RECOUNT_COUNCILS:
+            at = np.flatnonzero(council == code)
+            if len(at) == 0:
+                continue
+            again = recount_council(vector_path, names[flag], areas["x"][at], areas["y"][at])
+            if not np.array_equal(again, columns[flag][at]):
+                raise HazardsBuildError(f"{names[flag]}: recount of {code} disagrees "
+                                        f"({int(again.sum())} against {int(columns[flag][at].sum())} areas)")
+            recount.setdefault(code, {"areas": len(at)})[flag] = int(again.sum())
+    flagged = np.flatnonzero(np.any([columns[f] for f in FLAGS], axis=0))
+    rows = sorted((areas["code"][i], *(int(columns[f][i]) for f in FLAGS)) for i in flagged)
+    body = ",".join(("code", *FLAGS)) + "\n" + "".join(",".join(map(str, r)) + "\n" for r in rows)
+    return body.encode("utf-8"), {"layers": layers, "recount": recount}
 
 
-def _read_area_bands(path: Path, codes: list[str]) -> list[str | None]:
+def _read_area_flags(path: Path, codes: list[str]) -> dict[str, np.ndarray]:
+    index = {c: i for i, c in enumerate(codes)}
+    out = {f: np.zeros(len(codes), dtype=bool) for f in FLAGS}
     with path.open(encoding="utf-8", newline="") as f:
         reader = csv.reader(f)
-        if next(reader) != ["code", "band"]:
+        if next(reader, None) != ["code", *FLAGS]:
             raise HazardsBuildError(f"{path.name}: unexpected header")
-        band_of = dict(reader)
-    strangers = set(band_of) - set(codes)
-    if strangers or set(band_of.values()) - set(BAND_ORDER):
-        raise HazardsBuildError(f"{path.name}: areas or bands not recognised: {sorted(strangers)[:5]}")
-    return [band_of.get(c) for c in codes]
+        seen: set[str] = set()
+        for code, *values in reader:
+            if code not in index or code in seen or len(values) != len(FLAGS) or set(values) - {"0", "1"}:
+                raise HazardsBuildError(f"{path.name}: row not recognised: {code} {values}")
+            seen.add(code)
+            for flag, v in zip(FLAGS, values, strict=True):
+                out[flag][index[code]] = v == "1"
+    return out
 
 
 def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_dir: Path,
@@ -149,76 +183,66 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
     index_path = inputs.raw_folder / "index.json"
     if not index_path.is_file():
         raise HazardsBuildError(f"{index_path}: missing; run fetch-hazards (GitHub Actions, gate G22) first")
-    index = json.loads(index_path.read_text(encoding="utf-8"))
-    entries = {e["id"]: e for e in index["files"]}
-    areas = read_small_areas(inputs.scenario_dir)
-    if inputs.extent_file is not None:
-        entry = entries.get("ea.rofrs.data") or entries.get("ea.rofrs.too_large")
-        found = band_areas(str(inputs.extent_file), areas["x"], areas["y"])
-    elif "ea.rofrs.data" in entries:
-        entry = entries["ea.rofrs.data"]
-        found = band_areas(str(inputs.raw_folder / entry["file"]), areas["x"], areas["y"])
-    elif "ea.rofrs.area_bands" in entries:
-        entry = entries["ea.rofrs.area_bands"]
-        path = inputs.raw_folder / entry["file"]
-        if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
-            raise HazardsBuildError(f"{path.name}: does not match index.json")
-        found = {**entry["found"], "severest": _read_area_bands(path, areas["code"])}
-    else:
-        raise HazardsBuildError(
-            f"{inputs.raw_folder}: no ea.rofrs.data, no ea.rofrs.area_bands and no --extent-file; "
-            "run fetch-hazards first (ADR-0029)")
+    entries = {e["id"]: e for e in json.loads(index_path.read_text(encoding="utf-8"))["files"]}
+    entry = entries.get(f"{SOURCE}.areas")
     if entry is None:
-        raise HazardsBuildError(f"{index_path}: no ea.rofrs entry; run fetch-hazards first")
-    severest, multi_band = found["severest"], found["multiBand"]
+        raise HazardsBuildError(f"{index_path}: no {SOURCE}.areas; run fetch-hazards first (ADR-0029)")
+    path = inputs.raw_folder / entry["file"]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
+        raise HazardsBuildError(f"{path.name}: does not match index.json")
+    areas = read_small_areas(inputs.scenario_dir)
+    flags = _read_area_flags(path, areas["code"])
+    layers = entry["found"]["layers"]
 
     lad = json.loads(inputs.lad_indicators.read_text(encoding="utf-8"))
-    by_code = {c["code"]: c for c in lad["councils"]}
-    stray = {c for c in areas["council"] if c not in by_code}
+    known = {c["code"] for c in lad["councils"]}
+    stray = set(areas["council"]) - known
     if stray:
         raise HazardsBuildError(f"small areas name councils absent from lad-indicators: {sorted(stray)[:5]}")
+    english = sorted(c["code"] for c in lad["councils"] if c["nation"] == "England")
 
-    english = [c["code"] for c in lad["councils"] if c["nation"] == "England"]
-    rows: dict[str, dict] = {code: {"code": code, "areas": 0, "population": 0, "bands": {}} for code in english}
-    # Every small area of the council, so that exposure can be read as a share of its residents.
-    for council, residents in zip(areas["council"], areas["population"], strict=True):
-        if council in rows:
-            rows[council]["areas"] += 1
-            rows[council]["population"] += int(residents)
-    flagged = 0
-    outside_england = 0
-    for i, band in enumerate(severest):
-        if band is None:
-            continue
-        council = areas["council"][i]
-        if council not in rows:
-            # A Scottish or Welsh centroid in an England extent is a border artefact of the
-            # product's edge: counted and reported, never silently kept or redistributed.
-            outside_england += 1
-            continue
-        slot = rows[council]["bands"].setdefault(band, {"areas": 0, "population": 0})
-        slot["areas"] += 1
-        slot["population"] += int(areas["population"][i])
-        flagged += 1
+    council = np.array(areas["council"])
+    population = areas["population"]
+    in_england = np.isin(council, english)
+    exposed = {d: {"higher": flags[f"{d}_higher"], "any": flags[f"{d}_higher"] | flags[f"{d}_lower"]}
+               for d in DEFENCES}
 
-    bands_present = found["bands"]
+    def count(where: np.ndarray) -> dict:
+        return {"areas": int(where.sum()), "population": int(population[where].sum())}
+
+    def summary(where: np.ndarray) -> dict:
+        return {**count(where), **{d: {k: count(where & m) for k, m in exposed[d].items()} for d in DEFENCES}}
+
+    anywhere = exposed["defended"]["any"] | exposed["undefended"]["any"]
+    england = summary(in_england)
     doc = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "snapshot": snapshot,
-        "product": "Risk of Flooding from Rivers and Sea (RoFRS)",
-        "bandField": found["bandField"],
-        "bands": bands_present,
-        "method": ("A small area counts in a band when its Census population-weighted centroid falls in an "
-                   "extent of that band; an area in several bands counts once, under the most severe."),
-        "totals": {"smallAreas": sum(r["areas"] for r in rows.values()),
-                   "population": sum(r["population"] for r in rows.values()), "flagged": flagged, "multiBand": multi_band,
-                   "outsideEngland": outside_england},
-        "councils": [rows[code] for code in sorted(rows)],
+        "product": PRODUCT,
+        "layers": [{"defences": d, "likelihood": k, "layer": layers[f"{d}_{k}"]["layer"],
+                    "features": layers[f"{d}_{k}"]["features"]} for d in DEFENCES for k in LIKELIHOODS],
+        "method": ("A small area is exposed when its Census population-weighted centroid falls in the extent. "
+                   "'higher' is the 1 in 100 a year (rivers) or 1 in 200 (sea) extent; 'any' is that or the "
+                   "1 in 1,000 extent. An area in both counts once."),
+        "totals": {
+            **england,
+            # Centroids in the likelier extent but not in the rarer one, which should contain it.
+            "notNested": {d: int((in_england & flags[f"{d}_higher"] & ~flags[f"{d}_lower"]).sum()) for d in DEFENCES},
+            # A Scottish or Welsh centroid in an England extent is an artefact of the product's edge:
+            # counted and reported, never silently kept or redistributed.
+            "outsideEngland": int((anywhere & ~in_england).sum()),
+        },
+        "councils": [{"code": code, **summary(council == code)} for code in english],
         "notCovered": {
             "nations": ["Scotland", "Wales", "Northern Ireland"],
-            "reason": "RoFRS covers England; NRW, SEPA and DfI Rivers extents wait on licence verification (B84).",
+            "reason": "The extents cover England; NRW, SEPA and DfI Rivers extents wait on licence verification (B84).",
         },
     }
+    for d in DEFENCES:
+        for k in ("higher", "any"):
+            for unit in ("areas", "population"):
+                if sum(r[d][k][unit] for r in doc["councils"]) != england[d][k][unit]:
+                    raise HazardsBuildError(f"council {unit} do not add up to England's ({d}, {k})")
     schema = json.loads((schema_dir / "hazard-flood-exposure.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(doc, schema, format_checker=jsonschema.FormatChecker())
 
@@ -230,27 +254,28 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
 
     sidecar = {
         "id": "hazard.flood_exposure",
-        "title": "Small areas and residents in flood-risk areas per English council (EA RoFRS)",
+        "title": "Small areas and residents exposed to flooding from rivers and the sea, per English council",
         "role": "statistical",
         "path": f"snapshots/{snapshot}/{FAMILY}/{filename}",
         "format": "json",
         "schemaId": "hazard-flood-exposure",
         "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         "bytes": len(text.encode("utf-8")),
-        "sourceIds": sorted({entry.get("sourceId", "S43"), "S15", "S17", "S18"} - {None}),
-        "referencePeriod": f"RoFRS edition retrieved {entry['retrievedAt'][:10]}; Census 2021/2022 small areas",
-        "coverage": "England (RoFRS is an England product); Scotland, Wales and Northern Ireland listed as not covered",
+        "sourceIds": sorted({entry["sourceId"], "S15", "S18"}),
+        "referencePeriod": f"Present day, extents retrieved {entry['retrievedAt'][:10]}; Census 2021 small areas",
+        "coverage": "England; Scotland, Wales and Northern Ireland listed as not covered",
         "provenance": "derived",
         "licence": OGL,
         "attribution": EA_ATTRIBUTION,
         "expectedCadence": "quarterly",
         "retrieval": {
-            "method": ("Read offline from the EA extent file the online step cached (fetch-hazards, gate "
-                       "G22) and the published small-area centroids (scenario family)."),
-            "source": f"{entry.get('url', 'processed in the online step')} (sha256 {entry.get('sourceSha256', entry['sha256'])[:12]}…)",
+            "method": ("The online step (fetch-hazards) tested every small-area centroid (scenario family) against "
+                       "the national extents and kept the result; the figures are built from it offline."),
+            "source": f"{entry['url']} (sha256 {entry['sourceSha256'][:12]}…)",
             "retrievedAt": entry["retrievedAt"],
             "notes": ("Centroid-in-extent: the population-weighted centroid stands for the area, as the "
-                      "Scenario Lab's straight-line distances do. Not a property-level or depth assessment."),
+                      "Scenario Lab's straight-line distances do. Defended extents assume defences work as "
+                      "designed; undefended ones ignore them. Not a property-level or depth assessment."),
         },
     }
     manifest_schema = json.loads((schema_dir / "manifest.schema.json").read_text(encoding="utf-8"))
@@ -264,18 +289,16 @@ def build_hazards(snapshot: str, inputs: HazardsInputs, out_root: Path, reports_
     qa = {
         "snapshot": snapshot,
         "totals": doc["totals"],
-        "nullGeometries": found["nullGeometries"],
-        "bands": {b: {"councils": sum(1 for r in doc["councils"] if b in r["bands"]),
-                      "areas": sum(r["bands"].get(b, {}).get("areas", 0) for r in doc["councils"]),
-                      "population": sum(r["bands"].get(b, {}).get("population", 0) for r in doc["councils"])}
-                  for b in bands_present},
-        "spotChecks": "Gate G22: recount one coastal and one inland council independently from the raw extents",
+        "layers": layers,
+        "recount": entry["found"]["recount"],
+        "councilsWithNoExposure": {d: sum(1 for r in doc["councils"] if r[d]["any"]["areas"] == 0) for d in DEFENCES},
     }
     report = reports_dir / f"hazards-qa-{snapshot}.json"
     report.write_text(json.dumps(qa, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    logger.info("hazards build %s: %d flagged of %d small areas", snapshot, flagged, doc["totals"]["smallAreas"])
+    logger.info("hazards build %s: %d of %d small areas exposed with defences working, %d with none", snapshot,
+                england["defended"]["any"]["areas"], england["areas"], england["undefended"]["any"]["areas"])
     return [out_dir / filename, prov, report]
 
 
-__all__ = ["BAND_ORDER", "HazardsBuildError", "HazardsInputs", "band_areas", "build_hazards",
-           "derive_area_bands", "read_small_areas"]
+__all__ = ["FLAGS", "HazardsBuildError", "HazardsInputs", "build_hazards", "centroids_in_layer",
+           "derive_area_flags", "match_layers", "read_small_areas", "recount_council"]

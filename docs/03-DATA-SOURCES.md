@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — Verified data catalogue and manifest |
-| **Version** | 1.3 — 30 December 2026 (S39 and S40 verified: December 2026 editions counted and recounted, gate G20). Earlier, 1.2 — 30 December 2026 (S44 verified from both files John provided and rewritten; S43 bands and large-file route; S39 edition seen). Earlier, 1.1 — 26 October 2026 (Stage 7 data step: S17 verified, Scotland's Data Zone Centroids 2022 with Census 2022 population; S15 population-weighted centroids for every LSOA; S32 2022 lookup now used; S16, S18 and S19 notes for the Scenario Lab. Earlier the same day, 1.0: the sixteen Food Origins baskets: S01 snapshot 2026-10-26 for the other eleven baskets of spec §6.1; gate G3 cleared against S05 Defra trade codes, now verified; S10 adds AUK chapter 8 and Table 7.6b; S09 Table 12 apples. Earlier the same day, 0.9: S38 added, OpenStreetMap roads for Northern Ireland from John's file; S37 NIR railway lines in the summary table; S34 still unreachable. Earlier, 0.8 — 25 October 2026: Stage 6 module: figures shown by the Risk Explorer checked against the raw files, §11. Earlier: Stage 6 data step: S03 theme 3 tables and S23 verified; S30–S33, S35 and S36 added and verified; S34 (OSNI roads) unreachable; S13, S15 and S17 notes updated. Earlier: pre-Stage 5 data steps S13, S15, S16, S19, S20, S29, gates G8–G11; context step S09, S10, S21) |
+| **Version** | 1.4 — 31 December 2026 (S45 added and used for flood exposure in place of S43; S42 and S43 not used). Earlier, 1.3 — 30 December 2026 (S39 and S40 verified: December 2026 editions counted and recounted, gate G20). Earlier, 1.2 — 30 December 2026 (S44 verified from both files John provided and rewritten; S43 bands and large-file route; S39 edition seen). Earlier, 1.1 — 26 October 2026 (Stage 7 data step: S17 verified, Scotland's Data Zone Centroids 2022 with Census 2022 population; S15 population-weighted centroids for every LSOA; S32 2022 lookup now used; S16, S18 and S19 notes for the Scenario Lab. Earlier the same day, 1.0: the sixteen Food Origins baskets: S01 snapshot 2026-10-26 for the other eleven baskets of spec §6.1; gate G3 cleared against S05 Defra trade codes, now verified; S10 adds AUK chapter 8 and Table 7.6b; S09 Table 12 apples. Earlier the same day, 0.9: S38 added, OpenStreetMap roads for Northern Ireland from John's file; S37 NIR railway lines in the summary table; S34 still unreachable. Earlier, 0.8 — 25 October 2026: Stage 6 module: figures shown by the Risk Explorer checked against the raw files, §11. Earlier: Stage 6 data step: S03 theme 3 tables and S23 verified; S30–S33, S35 and S36 added and verified; S34 (OSNI roads) unreachable; S13, S15 and S17 notes updated. Earlier: pre-Stage 5 data steps S13, S15, S16, S19, S20, S29, gates G8–G11; context step S09, S10, S21) |
 | **Verification date** | 23 October 2026; S11, S12, S14 and S18 re-verified 24 October 2026; S09, S10 and S21 verified 25 October 2026; S03, S23, S30–S33, S35 and S36 verified 25 October 2026 (Stage 6 data step); S37 verified 25 October 2026; S38 verified 26 October 2026; S01 (sixteen baskets), S05 and S10 chapter 8 verified 26 October 2026; S15 (every centroid), S17 and S32 (2022 lookup) verified 26 October 2026 (Stage 7 data step); S44 verified 30 December 2026 |
 | **Machine-readable form** | Generated into `public/data/snapshots/<date>/catalogue.json` by the pipeline from Stage 2 |
 
@@ -69,9 +69,10 @@ Each source has an ID (`S01`…) used in code (`Indicator.sourceIds`), the manif
 | S39 | OS Open UPRN (GB) | Ordnance Survey / GeoPlace | ✅ December 2026 edition (G20) | Profiles | R2 |
 | S40 | OS Open USRN (GB) | Ordnance Survey / GeoPlace | ✅ December 2026 edition (G20) | Profiles | R2 |
 | S41 | OS Open Linked Identifiers (GB) | Ordnance Survey | 🟡 listing only | — (Stages 12–13) | R2 |
-| S42 | Flood Map for Planning, Flood Zones 2 and 3 (England) | Environment Agency | 🟡 disabled (G22) | — | R2 |
-| S43 | Risk of Flooding from Rivers and Sea (England) | Environment Agency | 🟡 download route to confirm (G22) | Profiles (not published yet) | R2 |
+| S42 | Flood Map for Planning, Flood Zones 2 and 3 (England) | Environment Agency | 🟡 not used (S45 instead) | — | R2 |
+| S43 | Risk of Flooding from Rivers and Sea (England) | Environment Agency | 🟡 not used (S45 instead) | — | R2 |
 | S44 | CQC care directory with filters, and CQC directory as fallback (England) | Care Quality Commission | ✅ (1 December 2026; 23 December 2026; provided by John) | Profiles | R2 |
+| S45 | Rivers and Sea defended and undefended flood risk extents, present day (England) | Environment Agency | ✅ (fetched 31 December 2026, G22) | Profiles | R2 |
 
 ---
 
@@ -688,18 +689,13 @@ OS Downloads API `https://api.os.uk/downloads/v1/products/OpenUSRN/downloads` (O
 
 OS Downloads API `https://api.os.uk/downloads/v1/products/LIDS/downloads` (OGL v3.0). The authoritative UPRN↔USRN↔TOID relationships, no geometry. Stage 10 caches and records the downloads listing only; the relationship files are processed by the Release 2 stage that consumes them (council uploads and street analysis). Recorded now so the source, licence and cadence are on the Evidence page from the start.
 
-### S42 — Flood Map for Planning (Rivers and Sea), Flood Zones 2 and 3 🟡 (disabled pending G22)
+### S42 — Flood Map for Planning (Rivers and Sea), Flood Zones 2 and 3 🟡 (not used)
 
-Environment Agency planning flood zones for England (OGL v3.0, EPSG:27700). Disabled in `config/hazard_sources.json` until RoFRS (S43) is through end to end; the Defra Data Services Platform download route must be confirmed first (gate G22, ADR-0029).
+Environment Agency planning flood zones for England (OGL v3.0, EPSG:27700). Disabled in `config/hazard_sources.json`: S45 gives the extents with and without defences (ADR-0029, third amendment).
 
-### S43 — Risk of Flooding from Rivers and Sea (RoFRS) 🟡 (onboarded 29 Dec 2026; route to confirm, gate G22)
+### S43 — Risk of Flooding from Rivers and Sea (RoFRS) 🟡 (not used)
 
-Environment Agency, OGL v3.0, EPSG:27700, quarterly: the likelihood of flooding from rivers and the sea for England in four bands (High, Medium, Low, Very Low), allowing for the presence and condition of defences. The DSP serves spatial data through "download by area of interest", not a stable static URL, so `fetch-hazards` **refuses to run** until the national download route and format are confirmed and recorded in `config/hazard_sources.json` (G22) — endpoints are never guessed. Once fetched: layers and fields recorded as found (`ea.rofrs-schema.json`); `build-hazards` counts, per English council, the small areas and Census residents whose population-weighted centroid falls in an extent of each band (most severe wins; multi-band and border artefacts counted and reported).
-
-- **Bands (data.gov.uk record, read 30 Dec 2026), chance of flooding in any year:** High, 3.3 % or more; Medium, 1 % to 3.3 %; Low, 0.1 % to 1 %; Very Low, under 0.1 %. The profile's figure counts High, Medium and Low, and says how many residents are in High or Medium. Very Low is left out.
-- **File size.** The national file will be over GitHub's limit. `fetch-hazards` reduces it to each small area's most severe band before deleting it (`ea.rofrs-area-bands.csv`), and `build-hazards` reads that.
-- **Meaning:** estimated exposure to the published extents — the centroid stands for the area, as the Scenario Lab's straight-line distances do. Never a property-level or depth assessment, never a forecast.
-- **Limits:** England only; NRW (Wales), SEPA (Scotland) and DfI Rivers (NI) wait on licence and route verification (B84) and are listed as not covered.
+Environment Agency, OGL v3.0, EPSG:27700, quarterly: likelihood of flooding from rivers and the sea for England in four bands, allowing for the presence and condition of defences. High is 3.3 % or more in any year, Medium 1 % to 3.3 %, Low 0.1 % to 1 %, Very Low under 0.1 % (data.gov.uk record, read 30 Dec 2026). It is offered by area of interest, with no national file listed, so S45 is used. Disabled in `config/hazard_sources.json`.
 
 ### S44 — CQC care directory with filters (England) ✅ (verified 30 Dec 2026, as at 1 December 2026)
 
@@ -730,6 +726,27 @@ Care Quality Commission, OGL v3.0 with acknowledgement. John downloaded both CQC
 - **Meaning:** register facts, not occupancy, vacancies or need. CQC asks not to be quoted as the source of analysis made from its data; the figures are labelled Derived.
 - **Limits:** England only; CIW (Wales), Care Inspectorate (Scotland) and RQIA (NI) wait on verification (B83).
 
+### S45 — Rivers and Sea defended and undefended flood risk extents, present day (England) ✅ (fetched 31 Dec 2026, gate G22)
+
+Environment Agency, OGL v3.0, EPSG:27700. [data.gov.uk record](https://www.data.gov.uk/dataset/1589b7ec-2300-4028-9199-aa7cac4b0f68/rivers-and-sea-defended-and-undefended-flood-risk-extents-present-day); one national geodatabase ZIP (URL in `config/hazard_sources.json`). Updates are planned every three months.
+
+**Fetched:** 3,009,237,082 bytes, sha256 `74e2abce…f958`, 31 December 2026 10:30 UTC. Polygons: 510,650, 548,419, 554,037 and 588,132 in the order below, none without geometry. The file spells the layers with a small `defended_extents` and `undefended_extents`.
+
+| Layer (product description; the file agrees apart from case) | Defences | Yearly chance | In the figures |
+|---|---|---|---|
+| `Rivers_1in100_Sea_1in200_Defended_Extents` | Working as designed | 1 in 100 rivers, 1 in 200 sea | `defended.higher` |
+| `Rivers_1in1000_Sea_1in1000_Defended_Extents` | Working as designed | 1 in 1,000 | `defended.any`, with the one above |
+| `Rivers_1in100_Sea_1in200_Undefended_Extents` | Ignored | 1 in 100 rivers, 1 in 200 sea | `undefended.higher` |
+| `Rivers_1in1000_Sea_1in1000_Undefended_Extents` | Ignored | 1 in 1,000 | `undefended.any`, with the one above |
+
+- **Fields:** `flood_source` only. It is not used.
+- **Method:** per English council, the small areas and Census residents whose population-weighted centroid falls in the extent. An area in both likelihoods counts once. Centroids outside England are reported and left out. Areas in the likelier extent but not in the rarer one are reported (`notNested`) and stay in the figure.
+- **Meaning:** estimated exposure; the centroid stands for the whole area. Never a property-level or depth assessment, never a forecast.
+- **Figures (31 December 2026):** of 33,755 small areas and 56,490,056 Census residents, 1,263 areas and 2,153,124 residents are exposed with defences working, and 2,103 areas and 3,565,468 without (1 in 1,000 or likelier). Seven areas are in the likelier defended extent and not the rarer one.
+- **Limits:** the centroid test probably undercounts people at the edges of an area (B93). Rivers and the sea only, not surface water, groundwater or sewers. "Defended" models no failure; "undefended" is not a model of a breach. The Agency says not all rivers are mapped, so no extent does not mean no risk. England only (B84).
+
+**Not used: Flood Risk Areas** (Environment Agency; John attached the geodatabase on 31 Dec 2026). 189 areas given priority for flood planning, 10 from 2011 and 179 from 2018, by river and sea (116) or surface water (73). They are not flood extents; the reasons are in ADR-0029, third amendment.
+
 ## 9. Known gaps and substitutes
 
 | Need in brief | Situation | Approach |
@@ -740,7 +757,7 @@ Care Quality Commission, OGL v3.0 with acknowledgement. John downloaded both CQC
 | Realistic travel-time catchments | Requires routing | Release 1 straight-line (labelled); Release 3 pre-computed network times (OSM + documented speeds) |
 | UK-wide comparable deprivation | Indices differ by nation and year | Within-nation deciles; comparability warnings |
 | Addressable properties and streets in Northern Ireland | UPRN/USRN are GB products; Pointer (LPS) is not open | Profiles state the gap, never zeros; verify Pointer's licence before any NI identifier work (backlog) |
-| Flood extents outside England | RoFRS is an EA (England) product | NRW, SEPA and DfI Rivers onboard as licences and routes verify (B84); profiles state the gap |
+| Flood extents outside England | S45 is an EA (England) product | NRW, SEPA and DfI Rivers onboard as licences and routes verify (B84); profiles state the gap |
 | Care registers outside England | CQC registers England | CIW, Care Inspectorate and RQIA onboard as licences and files verify (B83); profiles state the gap |
 | PPFI for Northern Ireland (v2) | Unconfirmed | Gate in Stage 2; NI-native indicator set as fallback |
 | Food import entry-point dependency by commodity | Published for food groups only (UKFSR 3_2_2a/b, S03); DfT records no commodity for unitised traffic (S23) | Risk Explorer and Scenario B show UKFSR's published shares; DfT tonnage shown as all-cargo context; HMRC port data only if verified (S28) |
@@ -763,7 +780,7 @@ Care Quality Commission, OGL v3.0 with acknowledgement. John downloaded both CQC
 - Port locations (where DfT gives none): EMODnet Human Activities, Main ports (Eurofish, Cogea), CC BY 4.0.
 - Road corridors: Contains OS data © Crown copyright and database right 2026 (OS Open Roads). Northern Ireland: © OpenStreetMap contributors (ODbL), with a link to https://www.openstreetmap.org/copyright.
 - Scotland's Data Zone centroids (Scenario Lab): Copyright Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024 (the record's own statement).
-- Flood exposure: © Environment Agency copyright and/or database right 2026. All rights reserved (RoFRS).
+- Flood exposure: © Environment Agency copyright and/or database right 2026. All rights reserved (S45).
 - Care homes: Contains information from the Care Quality Commission, licensed under the Open Government Licence v3.0.
 - Identifier counts (UPRN, USRN): Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains GeoPlace data © Local Government Information House Limited copyright and database right 2026 (OS Open ID policy). This product contains data created and maintained by Scottish Local Government. (The OS and Scottish lines are in the downloads' own licence files, copied to `source-licences.json`.)
 - Railway lines (Northern Ireland): Contains public sector information licensed under the Open Government Licence v3.0. Source: Translink (NI Railways), OpenDataNI.

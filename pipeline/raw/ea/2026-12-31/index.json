@@ -1,0 +1,85 @@
+{
+  "files": [
+    {
+      "id": "ea.rs_extents.source",
+      "file": "Rivers_and_Sea_defended_and_undefended_flood_risk_extents_present_day.gdb.zip",
+      "url": "https://environment.data.gov.uk/api/file/download?fileDataSetId=2bd9e146-ec42-4453-878d-ba9a95d7543f&fileName=Rivers_and_Sea_defended_and_undefended_flood_risk_extents_present_day.gdb.zip",
+      "sourceId": "S45",
+      "licence": "Open Government Licence v3.0",
+      "bytes": 3009237082,
+      "sha256": "74e2abceddeae401887fc3ffd101f4b89025e09248b1267b5064cd65aa80f958",
+      "note": "not committed: too large; only its derivation is (ADR-0029)",
+      "retrievedAt": "2026-12-31T10:30:07Z"
+    },
+    {
+      "id": "ea.rs_extents.schema",
+      "file": "ea.rs_extents-schema.json",
+      "url": "https://environment.data.gov.uk/api/file/download?fileDataSetId=2bd9e146-ec42-4453-878d-ba9a95d7543f&fileName=Rivers_and_Sea_defended_and_undefended_flood_risk_extents_present_day.gdb.zip",
+      "sourceId": "S45",
+      "licence": "Open Government Licence v3.0",
+      "description": "Rivers and Sea defended and undefended flood risk extents - present day",
+      "derived": true,
+      "sourceBytes": 3009237082,
+      "sourceSha256": "74e2abceddeae401887fc3ffd101f4b89025e09248b1267b5064cd65aa80f958",
+      "httpStatus": 200,
+      "bytes": 1053,
+      "sha256": "0a2dfb0d76383d5f61d2a78be4ccaf8c03ebc2679015cb9018ee8b0bbde27510",
+      "retrievedAt": "2026-12-31T10:31:20Z"
+    },
+    {
+      "id": "ea.rs_extents.areas",
+      "file": "ea.rs_extents-areas.csv",
+      "url": "https://environment.data.gov.uk/api/file/download?fileDataSetId=2bd9e146-ec42-4453-878d-ba9a95d7543f&fileName=Rivers_and_Sea_defended_and_undefended_flood_risk_extents_present_day.gdb.zip",
+      "sourceId": "S45",
+      "licence": "Open Government Licence v3.0",
+      "description": "Rivers and Sea defended and undefended flood risk extents - present day",
+      "derived": true,
+      "sourceBytes": 3009237082,
+      "sourceSha256": "74e2abceddeae401887fc3ffd101f4b89025e09248b1267b5064cd65aa80f958",
+      "found": {
+        "layers": {
+          "defended_higher": {
+            "layer": "Rivers_1in100_Sea_1in200_defended_extents",
+            "features": 510650,
+            "nullGeometries": 0
+          },
+          "defended_lower": {
+            "layer": "Rivers_1in1000_Sea_1in1000_defended_extents",
+            "features": 548419,
+            "nullGeometries": 0
+          },
+          "undefended_higher": {
+            "layer": "Rivers_1in100_Sea_1in200_undefended_extents",
+            "features": 554037,
+            "nullGeometries": 0
+          },
+          "undefended_lower": {
+            "layer": "Rivers_1in1000_Sea_1in1000_undefended_extents",
+            "features": 588132,
+            "nullGeometries": 0
+          }
+        },
+        "recount": {
+          "E07000145": {
+            "areas": 60,
+            "defended_higher": 0,
+            "defended_lower": 7,
+            "undefended_higher": 5,
+            "undefended_lower": 5
+          },
+          "E06000014": {
+            "areas": 121,
+            "defended_higher": 5,
+            "defended_lower": 13,
+            "undefended_higher": 5,
+            "undefended_lower": 12
+          }
+        }
+      },
+      "httpStatus": 200,
+      "bytes": 39401,
+      "sha256": "b3d0e9fc162ceced3e4a0efc22e97352601e1f0111b729b9094706504c0dd98d",
+      "retrievedAt": "2026-12-31T10:43:45Z"
+    }
+  ]
+}

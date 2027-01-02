@@ -31,6 +31,9 @@ name: Fetch reference data (ONS, Nomis, MHCLG, NISRA, FSA, Defra, World Bank, Df
 # both per council on the committed BFE boundaries, caches the OS Open Linked Identifiers listing,
 # and commits only the derived counts and schemas into pipeline/raw/os-identifiers/<snapshot>/,
 # with a measured size report for the per-council UPRN extracts (not committed).
+# The `hazards` set (Release 2, Stage 11; ADR-0029) runs `fetch-hazards`: it downloads the
+# Environment Agency's national flood extents (S45, too large to commit), tests every small area
+# against them and commits only the result into pipeline/raw/ea/<snapshot>/.
 # SNAPSHOT and SET below name the set this branch fetches; earlier sets stay in their own folders.
 # The build sandbox cannot reach these sites; everything after this download runs offline from the
 # cache (same pattern as the HMRC ingest, ADR-0016). Data reaches `main` only through a pull request.
@@ -102,7 +105,7 @@ jobs:
         if: env.SET == 'hazards'
         continue-on-error: true
         working-directory: pipeline
-        # Refuses to run while a source's download route is unverified (gate G22, ADR-0029).
+        # Stops if the route is unrecorded, a layer is missing or a recount disagrees (G22, ADR-0029).
         run: uv run foodscope-pipeline fetch-hazards --snapshot "$SNAPSHOT" --scenario-snapshot 2026-10-26
 
       - name: Summary

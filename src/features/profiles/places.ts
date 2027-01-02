@@ -1,7 +1,7 @@
 /**
  * Place figures of a council profile (Release 2, Stages 10 and 11): addressable locations and
  * streets (OS open identifiers), registered care homes (CQC) and residents exposed to flooding (EA
- * RoFRS). Pure functions: the key figures, the insights section, the comparison and the map all
+ * flood extents). Pure functions: the key figures, the insights section, the comparison and the map all
  * read `placeFigures`, so a figure and the reason it is missing are stated once.
  *
  * - A dataset that is not published yet, or that does not cover the nation, gives a reason in plain
@@ -76,37 +76,50 @@ export function careHomeRateEngland(doc: EstablishmentsCare): number | null {
 }
 
 export interface FloodExposure {
-  /** Areas and residents at a 0.1 % or greater chance in any year (High, Medium or Low). */
+  /** Areas and residents in the 1 in 1,000 a year extent or the likelier one. */
   areas: number;
   residents: number;
-  /** Residents at a 1 % or greater chance in any year (High or Medium). */
+  /** Residents in the 1 in 100 a year (rivers) or 1 in 200 (sea) extent. */
   higher: number;
   /** Residents exposed as a share of the council's small-area residents. */
   share: number | null;
 }
 
+/** Whether defences are taken to work as designed, or not to be there at all. */
+export type Defences = "defended" | "undefended";
+
 /**
- * Exposure from a council's band counts. "Very Low" (under 0.1 % a year) is the Environment
- * Agency's band for the least likely flooding and is left out of the figure, which would otherwise
- * call people at risk whom the source puts in its lowest band.
+ * Exposure of a council's residents in one state of the defences. The two states are shown side by
+ * side and never subtracted: a defence can also send water elsewhere, so the difference is not a
+ * count of people protected.
  */
-export function floodExposure(row: HazardFloodExposure["councils"][number]): FloodExposure {
-  const band = (b: keyof typeof row.bands) => row.bands[b] ?? { areas: 0, population: 0 };
-  const higher = band("High").population + band("Medium").population;
-  const residents = higher + band("Low").population;
+export function floodExposure(
+  row: HazardFloodExposure["councils"][number],
+  defences: Defences,
+): FloodExposure {
+  const { any, higher } = row[defences];
   return {
-    areas: band("High").areas + band("Medium").areas + band("Low").areas,
-    residents,
-    higher,
-    share: row.population > 0 ? residents / row.population : null,
+    areas: any.areas,
+    residents: any.population,
+    higher: higher.population,
+    share: row.population > 0 ? any.population / row.population : null,
   };
+}
+
+/** Why a council can have more residents exposed with defences than without (36 do, December 2026). */
+export function moreExposedWithDefences(row: HazardFloodExposure["councils"][number]): boolean {
+  return (["any", "higher"] as const).some((k) => row.defended[k].population > row.undefended[k].population);
 }
 
 const LABELS: Record<PlaceKey, Base> = {
   uprns: { key: "uprns", label: "Addressable locations (UPRN)", shortLabel: "Addressable locations" },
   usrns: { key: "usrns", label: "Streets (USRN)", shortLabel: "Streets (USRN)" },
   care: { key: "care", label: "Registered care homes (CQC)", shortLabel: "Care homes" },
-  flood: { key: "flood", label: "Residents exposed to flooding (RoFRS)", shortLabel: "Flood exposure" },
+  flood: {
+    key: "flood",
+    label: "Residents exposed to flooding, defences working",
+    shortLabel: "Flooding, defended",
+  },
 };
 
 const NI_IDENTIFIERS =
@@ -189,15 +202,17 @@ export function placeFigures(c: CouncilRow, data: PlaceData): PlaceFigure[] {
       (doc) => {
         const row = doc.councils.find((r) => r.code === c.code);
         if (!row) return absent("flood", "Not in this edition of the data.");
-        const e = floodExposure(row);
+        const e = floodExposure(row, "defended");
+        const without = floodExposure(row, "undefended");
         return {
           ...LABELS.flood,
           state: "ready",
-          indicator: floodResidentsIndicator(c, doc, e),
+          indicator: floodResidentsIndicator(c, doc, e, "defended"),
           detail:
             e.share === null
               ? `${formatCount(e.areas)} small areas`
-              : `${formatShare(e.share)} of residents · estimated exposure`,
+              : // The second state first: Boston has nobody exposed with defences and 92 % without.
+                `${formatShare(without.share)} if no defences · ${formatShare(e.share)} with them`,
         };
       },
     ),

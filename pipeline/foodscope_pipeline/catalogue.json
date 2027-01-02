@@ -285,7 +285,7 @@
     "url": "https://environment.data.gov.uk/dataset/04532375-a198-476e-985e-0579a0a11b47",
     "licence": "Open Government Licence v3.0",
     "status": "to_verify",
-    "notes": "Planning flood zones for England (EPSG:27700). Disabled in config/hazard_sources.json until RoFRS is through end to end; the Defra Data Services Platform download route must be confirmed first (gate G22, ADR-0029) - nothing is guessed."
+    "notes": "Planning flood zones for England (EPSG:27700). Not used: the flood exposure figures use S45, which gives the extents with and without defences (ADR-0029 amendment)."
   },
   {
     "id": "S43",
@@ -294,7 +294,7 @@
     "url": "https://www.data.gov.uk/dataset/943d2bbb-aa08-45d1-96cb-42556cd01d94/risk-of-flooding-from-rivers-and-sea2",
     "licence": "Open Government Licence v3.0",
     "status": "to_verify",
-    "notes": "Likelihood of flooding from rivers and the sea for England, in four bands (High, Medium, Low, Very Low), EPSG:27700, quarterly, allowing for defences. The exposure dataset counts small areas by population-weighted centroid in extent - a stated approximation, never a property-level or depth assessment. Download route to confirm on the Defra Data Services Platform before the first fetch (gate G22, ADR-0029). (c) Environment Agency copyright and/or database right."
+    "notes": "Likelihood of flooding from rivers and the sea for England, in four bands, allowing for the condition of defences, EPSG:27700, quarterly. Not used: the Environment Agency offers it by area of interest, with no national file listed, so the flood exposure figures use S45 (ADR-0029 amendment)."
   },
   {
     "id": "S44",
@@ -304,5 +304,14 @@
     "licence": "Open Government Licence v3.0",
     "status": "verified",
     "notes": "Register of health and social care locations in England as at 1 December 2026, provided by John: 57,199 locations, 14,914 of them care homes, with coordinates, registered beds, dormancy and CQC's list of dual registrations. A home registered by two providers is counted once: 14,426 homes and 457,111 registered beds. Dormant homes are included. Register facts, not occupancy. CQC's weekly directory (edition of 23 December 2026, also provided) is the fallback: no beds or coordinates, and counties instead of districts. Names of managers and phone numbers are not kept. CQC is not the source of the analysis. England only: CIW, Care Inspectorate and RQIA wait on verification (B83)."
+  },
+  {
+    "id": "S45",
+    "title": "Rivers and Sea defended and undefended flood risk extents - present day",
+    "publisher": "Environment Agency",
+    "url": "https://www.data.gov.uk/dataset/1589b7ec-2300-4028-9199-aa7cac4b0f68/rivers-and-sea-defended-and-undefended-flood-risk-extents-present-day",
+    "licence": "Open Government Licence v3.0",
+    "status": "verified",
+    "notes": "Land in England at risk of flooding from rivers or the sea in the present day, at two likelihoods (1 in 100 a year for rivers with 1 in 200 for the sea, and 1 in 1,000 for both), each with defences working as designed and with no defences. EPSG:27700; updates planned every three months. No depth, speed or duration, and no scenario in which a defence fails. The exposure dataset counts small areas by population-weighted centroid in extent: a stated approximation, never a property-level assessment. National geodatabase ZIP of 3.0 GB, fetched 31 December 2026: 2.2 million polygons in four layers. Only the exposed small areas are kept. (c) Environment Agency copyright and/or database right."
   }
 ]

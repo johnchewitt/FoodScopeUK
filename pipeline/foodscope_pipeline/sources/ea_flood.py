@@ -1,18 +1,16 @@
-"""S42–S43 Environment Agency flood extents (England): fetch and probe (online, GitHub Actions).
+"""Environment Agency flood extents (England): fetch, probe and reduce (online, GitHub Actions).
 
-The EA publishes Risk of Flooding from Rivers and Sea (RoFRS) and the Flood Map for Planning
-zones under OGL v3.0, in EPSG:27700, through the Defra Data Services Platform. The platform's
-spatial downloads go through "download by area of interest", not a stable static URL, so each
-source's national download route must be confirmed and recorded in
-`config/hazard_sources.json` first (gate G22, ADR-0029). This module refuses to run while an
-enabled source has no verified `downloadUrl` — endpoints are never guessed.
+The enabled source is S45, "Rivers and Sea defended and undefended flood risk extents - present
+day": one national geodatabase ZIP under OGL v3.0, in EPSG:27700 (ADR-0029 and its amendment of
+31 December 2026). `config/hazard_sources.json` records each source's page, download URL and layer
+names from the publisher's own pages; nothing is guessed, and `fetch-hazards` refuses to run while
+an enabled source has no `downloadUrl` (gate G22).
 
-Once a URL is recorded, `fetch-hazards` downloads the file to a temporary folder, records its
-sha256 and the layers and fields actually found (`<id>-schema.json`, the S35 candidates
-pattern), and commits only the schema and the raw file when it is small enough to commit
-(`COMMIT_LIMIT_BYTES`). A larger file, which the national RoFRS file will be, is processed before
-the temporary folder is deleted: `derive` (hazards.derive_area_bands) finds each small area's most
-severe band and only that list is committed (`<id>-area-bands.csv`), which `build-hazards` reads.
+The national file is far too large to commit. `fetch-hazards` downloads it to a temporary folder,
+records its size and sha256 (`<id>.source`) and the layers and fields actually found
+(`<id>-schema.json`), then `derive` (hazards.derive_area_flags) reduces it to the flood extents each
+small area's centroid falls in. Only that list is committed (`<id>-areas.csv`); `build-hazards`
+reads it offline.
 """
 
 from __future__ import annotations
@@ -21,21 +19,21 @@ import hashlib
 import json
 import logging
 import shutil
+import tempfile
 import urllib.request
+import zipfile
 from collections.abc import Callable
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from foodscope_pipeline.sources.ons_files import USER_AGENT, OnsFetchError
 
 logger = logging.getLogger(__name__)
 
-# GitHub refuses files over 100 MB; stay well under it.
-COMMIT_LIMIT_BYTES = 80 * 1024 * 1024
-
 Downloader = Callable[[str, Path], None]
-# Path of the vector file → the derived CSV and what was found in the file.
-Deriver = Callable[[str], tuple[bytes, dict]]
+# Path of the vector file and its source entry → the derived CSV and what was found in the file.
+Deriver = Callable[[str, dict], tuple[bytes, dict]]
 
 
 def _sha256(path: Path) -> str:
@@ -60,6 +58,42 @@ def load_sources(config_path: Path) -> list[dict]:
 def unverified(sources: list[dict]) -> list[str]:
     """Enabled sources whose download route is not yet confirmed (gate G22)."""
     return [s["id"] for s in sources if not s.get("downloadUrl") or not s.get("format")]
+
+
+def download_filename(url: str) -> str:
+    """The file's name: the platform's download links carry it in `fileName`, not in the path."""
+    parts = urlsplit(url)
+    named = parse_qs(parts.query).get("fileName")
+    name = PurePosixPath(named[0] if named else unquote(parts.path)).name
+    if not name:
+        raise OnsFetchError(f"no file name in {url}")
+    return name
+
+
+def unpack_vector(archive: Path, folder: Path) -> Path:
+    """The one vector dataset in a downloaded file; a ZIP is unpacked into `folder`.
+
+    A geodatabase is a folder of files. The Environment Agency zips those files with or without the
+    `.gdb` folder around them, so the geodatabase is found by its tables, not by a folder name.
+    """
+    if not zipfile.is_zipfile(archive):
+        return archive
+    with zipfile.ZipFile(archive) as z:
+        files = [n for n in z.namelist() if not n.endswith("/")]
+        gdbs = sorted({str(PurePosixPath(n).parent) for n in files if n.lower().endswith(".gdbtable")})
+        single = [n for n in files if n.lower().endswith((".gpkg", ".shp"))]
+        if len(gdbs) + len(single) != 1:
+            raise OnsFetchError(f"{archive.name}: expected one vector dataset in the zip, found {gdbs + single}")
+        keep = (single[0].rsplit(".", 1)[0] + ".") if single else None
+        target = folder / ("extents" if single else "extents.gdb")
+        target.mkdir()
+        for name in files:
+            path = PurePosixPath(name)
+            if name.startswith(keep) if keep else str(path.parent) == gdbs[0]:
+                # Written under its bare name: a path inside the archive is never followed.
+                with z.open(name) as src, (target / path.name).open("wb") as out:
+                    shutil.copyfileobj(src, out, length=1 << 20)
+    return target / PurePosixPath(single[0]).name if single else target
 
 
 def probe_vector(path: str) -> dict:
@@ -95,13 +129,17 @@ def _entry(item_id: str, filename: str, body: bytes, source: dict, now: datetime
     }
 
 
-def fetch_hazards(snapshot: str, raw_root: Path, config_path: Path, download: Downloader = _download,
-                  now: Callable[[], datetime] = lambda: datetime.now(UTC), derive: Deriver | None = None) -> Path:
-    """Download each verified EA source, record schema and sha256; incremental.
+def fetch_hazards(snapshot: str, raw_root: Path, config_path: Path, derive: Deriver,
+                  download: Downloader = _download,
+                  now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Path:
+    """Download each enabled EA source, record its schema and sha256, keep its derivation; incremental.
+
+    The schema is recorded before the derivation, so a file whose layers are not the ones expected
+    still leaves a record of what it holds.
 
     Raises:
         OnsFetchError: while any enabled source's route is unverified (G22), so a run can never
-        silently skip a source.
+        silently skip a source; or when the file is not one readable vector dataset.
     """
     sources = load_sources(config_path)
     if not sources:
@@ -110,8 +148,8 @@ def fetch_hazards(snapshot: str, raw_root: Path, config_path: Path, download: Do
     if missing:
         raise OnsFetchError(
             f"hazard sources not yet verified (gate G22, ADR-0029): {', '.join(sorted(missing))} — "
-            f"record each downloadUrl and format in {config_path.name} once confirmed on the "
-            "Defra Data Services Platform; nothing is guessed")
+            f"record each downloadUrl and format in {config_path.name} from the publisher's page; "
+            "nothing is guessed")
 
     folder = raw_root / "ea" / snapshot
     folder.mkdir(parents=True, exist_ok=True)
@@ -119,56 +157,36 @@ def fetch_hazards(snapshot: str, raw_root: Path, config_path: Path, download: Do
     index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.is_file() else {"files": []}
     done = {e["id"] for e in index["files"]}
 
-    def record(entry: dict, body: bytes | None, filename: str) -> None:
+    def record(entry: dict, body: bytes | None = None) -> None:
         if body is not None:
-            (folder / filename).write_bytes(body)
+            (folder / entry["file"]).write_bytes(body)
         index["files"] = [e for e in index["files"] if e["id"] != entry["id"]] + [entry]
         index_path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
 
-    import tempfile
-
     for source in sources:
-        schema_id = f"{source['id']}.schema"
-        data_id = f"{source['id']}.data"
-        if schema_id in done and (data_id in done or f"{source['id']}.area_bands" in done):
-            logger.info("%s already cached", source["id"])
+        sid = source["id"]
+        if f"{sid}.areas" in done:
+            logger.info("%s already cached", sid)
             continue
         with tempfile.TemporaryDirectory() as tmp:
-            filename = source["downloadUrl"].rsplit("/", 1)[-1].split("?")[0] or f"{source['id']}.bin"
+            filename = download_filename(source["downloadUrl"])
             target = Path(tmp) / filename
             download(source["downloadUrl"], target)
             size, sha256 = target.stat().st_size, _sha256(target)
-            vector_path = str(target)
-            if filename.lower().endswith(".zip"):
-                import zipfile
-
-                with zipfile.ZipFile(target) as z:
-                    inner = [n for n in z.namelist() if n.lower().endswith((".gpkg", ".shp"))]
-                if len(inner) != 1:
-                    raise OnsFetchError(f"{source['id']}: expected one .gpkg/.shp in the zip, found {inner}")
-                vector_path = f"/vsizip/{target}/{inner[0]}"
-            schema = probe_vector(vector_path)
-            schema_body = (json.dumps(schema, indent=2, sort_keys=True) + "\n").encode()
-            record(_entry(schema_id, f"{source['id']}-schema.json", schema_body, source,
-                          now(), derived=True, sourceBytes=size),
-                   schema_body, f"{source['id']}-schema.json")
-            if size <= COMMIT_LIMIT_BYTES:
-                body = target.read_bytes()
-                record(_entry(data_id, filename, body, source, now()), body, filename)
-            else:
-                if derive is None:
-                    raise OnsFetchError(f"{source['id']}: {size} bytes is over the commit limit and no "
-                                        "derivation was given; nothing usable would be kept (ADR-0029)")
-                record({"id": f"{source['id']}.too_large", "file": filename, "url": source["downloadUrl"],
-                        "sourceId": source["sourceId"], "licence": source["licence"], "bytes": size,
-                        "sha256": sha256, "note": "over COMMIT_LIMIT_BYTES: not committed, only its derivation (ADR-0029)",
-                        "retrievedAt": now().strftime("%Y-%m-%dT%H:%M:%SZ")}, None, filename)
-                derived, found = derive(vector_path)
-                name = f"{source['id']}-area-bands.csv"
-                record(_entry(f"{source['id']}.area_bands", name, derived, source, now(), derived=True,
-                              sourceBytes=size, sourceSha256=sha256, found=found), derived, name)
-        logger.info("%s: fetched %d bytes", source["id"], size)
+            logger.info("%s: fetched %d bytes, sha256 %s", sid, size, sha256)
+            record({"id": f"{sid}.source", "file": filename, "url": source["downloadUrl"],
+                    "sourceId": source["sourceId"], "licence": source["licence"], "bytes": size,
+                    "sha256": sha256, "note": "not committed: too large; only its derivation is (ADR-0029)",
+                    "retrievedAt": now().strftime("%Y-%m-%dT%H:%M:%SZ")})
+            vector = str(unpack_vector(target, Path(tmp)))
+            schema = (json.dumps(probe_vector(vector), indent=2, sort_keys=True) + "\n").encode()
+            record(_entry(f"{sid}.schema", f"{sid}-schema.json", schema, source, now(), derived=True,
+                          sourceBytes=size, sourceSha256=sha256), schema)
+            areas, found = derive(vector, source)
+            record(_entry(f"{sid}.areas", f"{sid}-areas.csv", areas, source, now(), derived=True,
+                          sourceBytes=size, sourceSha256=sha256, found=found), areas)
     return folder
 
 
-__all__ = ["COMMIT_LIMIT_BYTES", "Deriver", "fetch_hazards", "load_sources", "probe_vector", "unverified"]
+__all__ = ["Deriver", "download_filename", "fetch_hazards", "load_sources", "probe_vector",
+           "unpack_vector", "unverified"]

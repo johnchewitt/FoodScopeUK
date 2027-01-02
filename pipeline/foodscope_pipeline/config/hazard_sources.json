@@ -1,6 +1,44 @@
 {
-  "comment": "EA flood extent sources (Release 2, Stage 11; ADR-0029). downloadUrl is filled only once the Defra Data Services Platform route is confirmed (gate G22): the DSP serves spatial data through 'download by area of interest', not a stable static URL, so nothing here is guessed. fetch-hazards refuses to run while an enabled entry has no verified downloadUrl, naming this file and G22.",
+  "comment": "EA flood extent sources (Release 2, Stage 11; ADR-0029). downloadUrl, format and layer names are recorded only from the publisher's own pages, never guessed; fetch-hazards refuses to run while an enabled entry has no downloadUrl (gate G22) and stops if a layer named here is not in the file. S45 replaced S43 as the enabled source on 31 Dec 2026: no national download is listed for S43.",
   "sources": [
+    {
+      "id": "ea.rs_extents",
+      "sourceId": "S45",
+      "title": "Rivers and Sea defended and undefended flood risk extents - present day",
+      "page": "https://www.data.gov.uk/dataset/1589b7ec-2300-4028-9199-aa7cac4b0f68/rivers-and-sea-defended-and-undefended-flood-risk-extents-present-day",
+      "licence": "Open Government Licence v3.0",
+      "crs": "EPSG:27700",
+      "layers": [
+        {
+          "id": "defended_higher",
+          "layer": "Rivers_1in100_Sea_1in200_Defended_Extents",
+          "defences": "defended",
+          "likelihood": "higher"
+        },
+        {
+          "id": "defended_lower",
+          "layer": "Rivers_1in1000_Sea_1in1000_Defended_Extents",
+          "defences": "defended",
+          "likelihood": "lower"
+        },
+        {
+          "id": "undefended_higher",
+          "layer": "Rivers_1in100_Sea_1in200_Undefended_Extents",
+          "defences": "undefended",
+          "likelihood": "higher"
+        },
+        {
+          "id": "undefended_lower",
+          "layer": "Rivers_1in1000_Sea_1in1000_Undefended_Extents",
+          "defences": "undefended",
+          "likelihood": "lower"
+        }
+      ],
+      "downloadUrl": "https://environment.data.gov.uk/api/file/download?fileDataSetId=2bd9e146-ec42-4453-878d-ba9a95d7543f&fileName=Rivers_and_Sea_defended_and_undefended_flood_risk_extents_present_day.gdb.zip",
+      "format": "Esri file geodatabase, zipped",
+      "enabled": true,
+      "note": "URL from the data.gov.uk record and layer names from the Environment Agency's product description, both read on 31 Dec 2026. The first fetch confirms them (gate G22)."
+    },
     {
       "id": "ea.rofrs",
       "sourceId": "S43",
@@ -8,11 +46,10 @@
       "page": "https://www.data.gov.uk/dataset/943d2bbb-aa08-45d1-96cb-42556cd01d94/risk-of-flooding-from-rivers-and-sea2",
       "licence": "Open Government Licence v3.0",
       "crs": "EPSG:27700",
-      "bandFieldCandidates": ["prob_4band", "risk_band", "risk"],
       "downloadUrl": null,
       "format": null,
-      "enabled": true,
-      "note": "G22: confirm the national spatial download route and format on the Defra Data Services Platform before the first fetch"
+      "enabled": false,
+      "note": "Disabled 31 Dec 2026: offered by area of interest, with no national file listed, so S45 is used (ADR-0029 amendment)"
     },
     {
       "id": "ea.flood_zone_3",
@@ -21,11 +58,10 @@
       "page": "https://environment.data.gov.uk/dataset/04532375-a198-476e-985e-0579a0a11b47",
       "licence": "Open Government Licence v3.0",
       "crs": "EPSG:27700",
-      "bandFieldCandidates": [],
       "downloadUrl": null,
       "format": null,
       "enabled": false,
-      "note": "G22; disabled until RoFRS is through end to end (RoFRS carries the risk bands the exposure summary uses)"
+      "note": "G22; disabled: S45 carries the extents the exposure summary uses"
     },
     {
       "id": "ea.flood_zone_2",
@@ -34,7 +70,6 @@
       "page": null,
       "licence": "Open Government Licence v3.0",
       "crs": "EPSG:27700",
-      "bandFieldCandidates": [],
       "downloadUrl": null,
       "format": null,
       "enabled": false,

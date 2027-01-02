@@ -1,0 +1,74 @@
+{
+  "snapshot": "2026-12-31",
+  "totals": {
+    "areas": 33755,
+    "population": 56490056,
+    "defended": {
+      "higher": {
+        "areas": 516,
+        "population": 878143
+      },
+      "any": {
+        "areas": 1263,
+        "population": 2153124
+      }
+    },
+    "undefended": {
+      "higher": {
+        "areas": 1416,
+        "population": 2381073
+      },
+      "any": {
+        "areas": 2103,
+        "population": 3565468
+      }
+    },
+    "notNested": {
+      "defended": 7,
+      "undefended": 0
+    },
+    "outsideEngland": 0
+  },
+  "layers": {
+    "defended_higher": {
+      "layer": "Rivers_1in100_Sea_1in200_defended_extents",
+      "features": 510650,
+      "nullGeometries": 0
+    },
+    "defended_lower": {
+      "layer": "Rivers_1in1000_Sea_1in1000_defended_extents",
+      "features": 548419,
+      "nullGeometries": 0
+    },
+    "undefended_higher": {
+      "layer": "Rivers_1in100_Sea_1in200_undefended_extents",
+      "features": 554037,
+      "nullGeometries": 0
+    },
+    "undefended_lower": {
+      "layer": "Rivers_1in1000_Sea_1in1000_undefended_extents",
+      "features": 588132,
+      "nullGeometries": 0
+    }
+  },
+  "recount": {
+    "E07000145": {
+      "areas": 60,
+      "defended_higher": 0,
+      "defended_lower": 7,
+      "undefended_higher": 5,
+      "undefended_lower": 5
+    },
+    "E06000014": {
+      "areas": 121,
+      "defended_higher": 5,
+      "defended_lower": 13,
+      "undefended_higher": 5,
+      "undefended_lower": 12
+    }
+  },
+  "councilsWithNoExposure": {
+    "defended": 49,
+    "undefended": 33
+  }
+}

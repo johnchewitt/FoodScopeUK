@@ -17,6 +17,7 @@ import {
   concentrationIndicator,
   decileShareIndicator,
   densityIndicator,
+  floodResidentsIndicator,
   landAreaIndicator,
   NI_STORE_COVERAGE,
   noCarIndicator,
@@ -26,7 +27,14 @@ import {
   urbanRuralIndicator,
 } from "./indicators";
 import type { CouncilRow, DeepProfile } from "./model";
-import { careAuthority, careHomeRate, placeFigures, type PlaceKey } from "./places";
+import {
+  careAuthority,
+  careHomeRate,
+  floodExposure,
+  placeFigures,
+  type Defences,
+  type PlaceKey,
+} from "./places";
 import { useDeepProfile, useProfile, type ProfileData } from "./useProfile";
 
 interface Column {
@@ -113,6 +121,20 @@ function CareCell({ p, c, beds = false }: { p: ProfileData; c: CouncilRow; beds?
         {beds ? `${formatCount(a.beds ?? 0)} registered beds` : `${formatCount(a.careHomes)} homes`}
         {a.tier === "county" ? `, whole of ${a.name} county` : ""}
       </span>
+    </>
+  );
+}
+
+/** Exposed residents, with their share beside them: councils differ in size. */
+function FloodCell({ p, c, defences }: { p: ProfileData; c: CouncilRow; defences: Defences }) {
+  const doc = p.flood.doc;
+  const row = c.nation === "England" ? doc?.councils.find((r) => r.code === c.code) : undefined;
+  if (!doc || !row) return placeCell(p, c, "flood") as ReactNode;
+  const e = floodExposure(row, defences);
+  return (
+    <>
+      <Metric compact indicator={floodResidentsIndicator(c, doc, e, defences)} />
+      {e.share !== null && <span className="table-sub">{formatShare(e.share)} of residents</span>}
     </>
   );
 }
@@ -326,11 +348,22 @@ function CompareBody() {
               </>
             )}
             {p.flood.listed && (
-              <CompareRow
-                label="Residents exposed to flooding (RoFRS)"
-                comparability="england"
-                cells={cols.map((x) => placeCell(p, x.c, "flood"))}
-              />
+              <>
+                <CompareRow
+                  label="Residents exposed to flooding, defences working"
+                  comparability="england"
+                  cells={cols.map((x) => (
+                    <FloodCell p={p} c={x.c} defences="defended" />
+                  ))}
+                />
+                <CompareRow
+                  label="Residents exposed to flooding, without defences"
+                  comparability="england"
+                  cells={cols.map((x) => (
+                    <FloodCell p={p} c={x.c} defences="undefended" />
+                  ))}
+                />
+              </>
             )}
             <tr className="compare-table__group">
               <th scope="rowgroup" colSpan={cols.length + 1}>

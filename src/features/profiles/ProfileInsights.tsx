@@ -45,6 +45,7 @@ import {
   concentrationIndicator,
   decileShareIndicator,
   densityIndicator,
+  floodResidentsIndicator,
   hhiIndicator,
   landAreaIndicator,
   nationalTopShareIndicator,
@@ -71,7 +72,9 @@ import {
   careHomeRateEngland,
   councilsBBox,
   floodExposure,
+  moreExposedWithDefences,
   placeFigures,
+  type FloodExposure,
   type PlaceKey,
 } from "./places";
 import { useNationalContext, useProfile, type ProfileData } from "./useProfile";
@@ -243,6 +246,12 @@ function Overview({ c }: { c: CouncilRow }) {
   );
 }
 
+/** The share, and the part of the exposure at the likelier level. Zero is explained, never "no risk". */
+const floodHint = (e: FloodExposure) =>
+  e.residents === 0
+    ? "No small area has its centre of population in these extents. That does not mean no risk."
+    : `${e.share === null ? "" : `${formatShare(e.share)} of residents. `}${e.higher === 0 ? "None" : e.higher === e.residents ? "All" : formatPopulation(e.higher, "authority")} of them where the yearly chance is at least 1 in 100 from rivers or 1 in 200 from the sea.`;
+
 const formatBeds = (rate: number | null) => formatByUnit(rate, "care home beds per 10,000 residents");
 
 const IDENTIFIER_HINTS: Partial<Record<PlaceKey, string>> = {
@@ -312,12 +321,28 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
                 f.key === "care" && a && a.nursing !== null
                   ? `${formatCount(a.nursing)} of them provide nursing care.${a.dormant ? ` ${formatCount(a.dormant)} dormant: registered but not in use.` : ""}`
                   : f.key === "flood" && flood
-                    ? `${formatCount(floodExposure(flood).higher)} where the chance is 1 % or more in any year (High or Medium).`
+                    ? floodHint(floodExposure(flood, "defended"))
                     : IDENTIFIER_HINTS[f.key]
               }
             />
           );
         })}
+        {p.flood.doc && flood && (
+          <Row
+            label="Residents exposed to flooding, without defences"
+            indicator={floodResidentsIndicator(
+              c,
+              p.flood.doc,
+              floodExposure(flood, "undefended"),
+              "undefended",
+            )}
+            hint={`${floodHint(floodExposure(flood, "undefended"))}${
+              moreExposedWithDefences(flood)
+                ? " Here more residents are exposed with defences than without, at one level of chance or both. The Environment Agency maps the two separately, from models that can differ, and defences can send water elsewhere."
+                : ""
+            }`}
+          />
+        )}
         {doc && a && (
           <Row
             label={`Care homes per 10,000 residents${county ? `, ${county.name} county` : ""}`}
