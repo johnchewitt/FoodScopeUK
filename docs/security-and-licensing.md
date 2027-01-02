@@ -105,3 +105,19 @@ What the Stage 8 tests recompute from the raw published files, without the asses
 
 - **`npm audit` is no longer 0.** Three advisories, published after the October review: es-toolkit (high) is the only one in the shipped code, inside Calcite, which does not import the affected function. cross-spawn and minimatch are in the lint tools only. The fix is its own change (B87).
 - **CQC registers (S44).** The public files hold phone numbers, the names of registered managers, nominated individuals and partners, and many locations named after a person. The repository keeps only the care-home rows and the columns the figures use; a test checks that no manager or phone column is committed.
+
+## Addendum — 2 January 2027 (package advisories, B87)
+
+`npm audit` reported 15 advisories (2 critical, 3 high, 10 moderate). It now reports 2, both moderate.
+
+| Package | From → to | Where it runs |
+|---|---|---|
+| vite (critical: a dev server open to the network can run an attacker's code) | 8.3.5 → 8.3.8 | Build tool; the published site has no Vite server |
+| cross-spawn (critical, Windows only) | 7.0.6 → 7.1.2 | Lint tools |
+| es-toolkit (high) | 1.52.0 → 1.54.0 | **Shipped**, inside Calcite, which does not import the affected function |
+| parse5, js-yaml (high) | 8.0.1 → 8.1.1, 4.3.2 → 4.3.3 | Test and type-generation tools |
+| semver (moderate) | 6.3.1 → 6.3.2, 7.8.5 → 7.8.6 | Lint tools |
+| eslint, typescript-eslint (moderate, through minimatch) | 10.13.0 → 10.15.0, 8.72.0 → 8.73.0 | Lint tools |
+
+- Every version taken was at least two weeks old on 2 January 2027, and the smallest step that carries the fix was chosen for direct dependencies. Vite stays on 8.3.
+- **Left open:** minimatch 11.0.18 has two newer moderate advisories (slow or memory-heavy patterns). It runs only in the lint tools, on this repository's own patterns. The fix, 11.0.25, was published on 25 December 2026: take it from 8 January 2027 (B94).
