@@ -1,0 +1,28 @@
+{
+  "id": "hazard.flood_exposure",
+  "title": "People at risk of flooding from rivers and the sea, per English council: the Environment Agency's counts, and residents in its flood extents",
+  "role": "statistical",
+  "path": "snapshots/2027-01-02/hazard/flood-exposure.json",
+  "format": "json",
+  "schemaId": "hazard-flood-exposure",
+  "sha256": "525a8e18d049f40250d4a278481fb2c269b91a912cb386686a98fc7e2c71b4d3",
+  "bytes": 135594,
+  "sourceIds": [
+    "S15",
+    "S18",
+    "S45",
+    "S46"
+  ],
+  "referencePeriod": "Counts at risk, 2026-12 edition; present-day extents retrieved 2026-12-31; Census 2021 small areas",
+  "coverage": "England; Scotland, Wales and Northern Ireland listed as not covered",
+  "provenance": "derived",
+  "licence": "Open Government Licence v3.0",
+  "attribution": "© Environment Agency copyright and/or database right 2026. All rights reserved.",
+  "expectedCadence": "quarterly",
+  "retrieval": {
+    "method": "The online step (fetch-hazards) tested every small-area centroid (scenario family) against the national extents and kept the result; the figures are built from it offline. The Agency's counts are read from its two workbooks as published.",
+    "source": "https://environment.data.gov.uk/api/file/download?fileDataSetId=2bd9e146-ec42-4453-878d-ba9a95d7543f&fileName=Rivers_and_Sea_defended_and_undefended_flood_risk_extents_present_day.gdb.zip (sha256 74e2abceddea…); https://environment.data.gov.uk/api/file/download?fileDataSetId=03068e80-a88b-418d-bd3d-8d8caf4f3c62&fileName=RoFRS_KeySummaryInfo.zip (sha256 5d393f569c3a…)",
+    "retrievedAt": "2027-01-02T11:49:05Z",
+    "notes": "The Agency's counts are homes at risk times an average household, and allow for defences failing or being overtopped. The exposure estimates do not. Centroid-in-extent: the population-weighted centroid stands for the area, as the Scenario Lab's straight-line distances do. Defended extents assume defences work as designed; undefended ones ignore them. Not a property-level or depth assessment."
+  }
+}

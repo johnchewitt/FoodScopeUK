@@ -72,9 +72,11 @@ import {
   careHomeRateEngland,
   councilsBBox,
   floodExposure,
+  officialFlood,
   moreExposedWithDefences,
   placeFigures,
   type FloodExposure,
+  type OfficialFlood,
   type PlaceKey,
 } from "./places";
 import { useNationalContext, useProfile, type ProfileData } from "./useProfile";
@@ -252,6 +254,14 @@ const floodHint = (e: FloodExposure) =>
     ? "No small area has its centre of population in these extents. That does not mean no risk."
     : `${e.share === null ? "" : `${formatShare(e.share)} of residents. `}${e.higher === 0 ? "None" : e.higher === e.residents ? "All" : formatPopulation(e.higher, "authority")} of them where the yearly chance is at least 1 in 100 from rivers or 1 in 200 from the sea.`;
 
+/** The Agency's count: its share, the likelier part, and the Very Low band kept apart. */
+const officialFloodHint = (e: OfficialFlood) =>
+  `${
+    e.homes === 0
+      ? "The Agency counts no homes at a yearly chance of 1 in 1,000 or more."
+      : `${formatShare(e.share)} of people, in ${formatCount(e.homes)} homes. ${e.likelier === 0 ? "None" : formatPopulation(e.likelier, "authority")} where the yearly chance is 1 in 100 or more.`
+  }${e.veryLow > 0 ? ` Another ${formatPopulation(e.veryLow, "authority")} live where it is below 1 in 1,000; they are not in the figure.` : ""}`;
+
 const formatBeds = (rate: number | null) => formatByUnit(rate, "care home beds per 10,000 residents");
 
 const IDENTIFIER_HINTS: Partial<Record<PlaceKey, string>> = {
@@ -321,7 +331,7 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
                 f.key === "care" && a && a.nursing !== null
                   ? `${formatCount(a.nursing)} of them provide nursing care.${a.dormant ? ` ${formatCount(a.dormant)} dormant: registered but not in use.` : ""}`
                   : f.key === "flood" && flood
-                    ? floodHint(floodExposure(flood, "defended"))
+                    ? officialFloodHint(officialFlood(flood))
                     : IDENTIFIER_HINTS[f.key]
               }
             />
@@ -329,7 +339,14 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
         })}
         {p.flood.doc && flood && (
           <Row
-            label="Residents exposed to flooding, without defences"
+            label="Flood exposure (our estimate), defences working"
+            indicator={floodResidentsIndicator(c, p.flood.doc, floodExposure(flood, "defended"), "defended")}
+            hint={`${floodHint(floodExposure(flood, "defended"))} This assumes every defence holds. The Agency's figure allows for them failing or being overtopped, and counts homes rather than area centres, so quote that one.`}
+          />
+        )}
+        {p.flood.doc && flood && (
+          <Row
+            label="Flood exposure (our estimate), without defences"
             indicator={floodResidentsIndicator(
               c,
               p.flood.doc,
@@ -338,7 +355,7 @@ function Places({ p, c }: { p: ProfileData; c: CouncilRow }) {
             )}
             hint={`${floodHint(floodExposure(flood, "undefended"))}${
               moreExposedWithDefences(flood)
-                ? " Here more residents are exposed with defences than without, at one level of chance or both. The Environment Agency maps the two separately, from models that can differ, and defences can send water elsewhere."
+                ? " Here more residents are exposed with defences than without, at one level of chance or both. The Environment Agency maps the two separately, from models that can differ, and defences can send water elsewhere. Do not read this as the worst case."
                 : ""
             }`}
           />

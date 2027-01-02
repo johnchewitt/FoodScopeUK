@@ -34,6 +34,8 @@ name: Fetch reference data (ONS, Nomis, MHCLG, NISRA, FSA, Defra, World Bank, Df
 # The `hazards` set (Release 2, Stage 11; ADR-0029) runs `fetch-hazards`: it downloads the
 # Environment Agency's national flood extents (S45, too large to commit), tests every small area
 # against them and commits only the result into pipeline/raw/ea/<snapshot>/.
+# The `flood-counts` set (2 Jan 2027; B93) fetches the Environment Agency's own counts of people and
+# properties at risk by council (S46), to check the estimates made from S45.
 # SNAPSHOT and SET below name the set this branch fetches; earlier sets stay in their own folders.
 # The build sandbox cannot reach these sites; everything after this download runs offline from the
 # cache (same pattern as the HMRC ingest, ADR-0016). Data reaches `main` only through a pull request.
@@ -60,8 +62,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90  # the identifiers set downloads OS Open UPRN (~40 m rows) and assigns every point
     env:
-      SNAPSHOT: "2026-12-30"
-      SET: "identifiers"
+      SNAPSHOT: "2027-01-02"
+      SET: "flood-counts"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

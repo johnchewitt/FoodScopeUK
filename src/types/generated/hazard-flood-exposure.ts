@@ -1,12 +1,21 @@
 /* Generated from schemas/hazard-flood-exposure.schema.json by scripts/gen-types.mjs — do not edit by hand. */
 
 /**
- * Small areas and Census residents whose population-weighted centroid falls in the Environment Agency's present-day flood extents for rivers and the sea, per English council, with defences working as designed and with no defences (S45; ADR-0029 and its amendment of 31 December 2026). Centroid-in-extent is a stated approximation; not a property-level or depth assessment. The two states of the defences are not subtracted from each other. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-hazards`.
+ * Small areas and Census residents whose population-weighted centroid falls in the Environment Agency's present-day flood extents for rivers and the sea, per English council, with defences working as designed and with no defences (S45; ADR-0029 and its amendment of 31 December 2026). Centroid-in-extent is a stated approximation; not a property-level or depth assessment. Each council also carries the Agency's own counts of homes and people at risk (S46), which the app leads with. The two states of the defences are not subtracted from each other. Scotland, Wales and Northern Ireland are listed as not covered. Written by `foodscope-pipeline build-hazards`.
  */
 export interface HazardFloodExposure {
-  schemaVersion: 2;
+  schemaVersion: 3;
   snapshot: string;
   product: string;
+  /**
+   * The day the extents were fetched.
+   */
+  extentsRetrieved: string;
+  official: {
+    product: string;
+    edition: string;
+    householdSize: number;
+  };
   /**
    * The extent layers read, as named in the file.
    */
@@ -39,6 +48,7 @@ export interface HazardFloodExposure {
      * Centroids outside England that fall in an extent (artefacts of the product's edge), reported and excluded.
      */
     outsideEngland: number;
+    official: Official;
   };
   /**
    * @minItems 1
@@ -56,6 +66,7 @@ export interface HazardFloodExposure {
       population: number;
       defended: Exposure;
       undefended: Exposure;
+      official: Official;
     },
     ...{
       code: string;
@@ -69,6 +80,7 @@ export interface HazardFloodExposure {
       population: number;
       defended: Exposure;
       undefended: Exposure;
+      official: Official;
     }[]
   ];
   notCovered: {
@@ -93,4 +105,36 @@ export interface Count {
 export interface Count1 {
   areas: number;
   population: number;
+}
+/**
+ * The Environment Agency's own counts (S46) by chance in any year, allowing for defences and for their failure: high 1 in 30 or more, medium 1 in 100 to 1 in 30, low 1 in 1,000 to 1 in 100, veryLow less than 1 in 1,000.
+ */
+export interface Official {
+  /**
+   * Residential properties at risk.
+   */
+  homes: {
+    high: number;
+    medium: number;
+    low: number;
+    veryLow: number;
+  };
+  /**
+   * Homes at risk times the average household size, as published.
+   */
+  people: {
+    high: number;
+    medium: number;
+    low: number;
+    veryLow: number;
+  };
+  /**
+   * Per cent of all people in the council, on the Agency's own base.
+   */
+  sharePercent: {
+    high: number;
+    medium: number;
+    low: number;
+    veryLow: number;
+  };
 }

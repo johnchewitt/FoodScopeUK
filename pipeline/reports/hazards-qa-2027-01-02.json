@@ -1,0 +1,2780 @@
+{
+  "snapshot": "2027-01-02",
+  "totals": {
+    "areas": 33755,
+    "population": 56490056,
+    "defended": {
+      "higher": {
+        "areas": 516,
+        "population": 878143
+      },
+      "any": {
+        "areas": 1263,
+        "population": 2153124
+      }
+    },
+    "undefended": {
+      "higher": {
+        "areas": 1416,
+        "population": 2381073
+      },
+      "any": {
+        "areas": 2103,
+        "population": 3565468
+      }
+    },
+    "official": {
+      "homes": {
+        "high": 217904,
+        "medium": 188096,
+        "low": 735681,
+        "veryLow": 786471
+      },
+      "people": {
+        "high": 518611.52,
+        "medium": 447668.48,
+        "low": 1750920.78,
+        "veryLow": 1871800.98
+      },
+      "sharePercent": {
+        "high": 0.8272,
+        "medium": 0.71405,
+        "low": 2.79278,
+        "veryLow": 2.98558
+      }
+    },
+    "notNested": {
+      "defended": 7,
+      "undefended": 0
+    },
+    "outsideEngland": 0
+  },
+  "layers": {
+    "defended_higher": {
+      "layer": "Rivers_1in100_Sea_1in200_defended_extents",
+      "features": 510650,
+      "nullGeometries": 0
+    },
+    "defended_lower": {
+      "layer": "Rivers_1in1000_Sea_1in1000_defended_extents",
+      "features": 548419,
+      "nullGeometries": 0
+    },
+    "undefended_higher": {
+      "layer": "Rivers_1in100_Sea_1in200_undefended_extents",
+      "features": 554037,
+      "nullGeometries": 0
+    },
+    "undefended_lower": {
+      "layer": "Rivers_1in1000_Sea_1in1000_undefended_extents",
+      "features": 588132,
+      "nullGeometries": 0
+    }
+  },
+  "recount": {
+    "E07000145": {
+      "areas": 60,
+      "defended_higher": 0,
+      "defended_lower": 7,
+      "undefended_higher": 5,
+      "undefended_lower": 5
+    },
+    "E06000014": {
+      "areas": 121,
+      "defended_higher": 5,
+      "defended_lower": 13,
+      "undefended_higher": 5,
+      "undefended_lower": 12
+    }
+  },
+  "againstOfficialCounts": {
+    "unit": "per cent of people",
+    "defendedAgainstOfficial": {
+      "councils": 296,
+      "within1Point": 136,
+      "within2Points": 210,
+      "over5Points": 14,
+      "estimateLower": 169,
+      "medianGap": -0.265,
+      "correlation": 0.767
+    },
+    "undefendedAgainstOfficialWithVeryLow": {
+      "correlation": 0.96
+    },
+    "noneExposedWithDefences": {
+      "councils": 49,
+      "officialPeople": 118471,
+      "officialOver100People": 43
+    },
+    "councils": [
+      {
+        "code": "E07000140",
+        "name": "South Holland",
+        "official": 45.298,
+        "officialWithVeryLow": 92.66,
+        "officialPeople": 49452,
+        "defended": 9.72,
+        "undefended": 53.533
+      },
+      {
+        "code": "E07000136",
+        "name": "Boston",
+        "official": 27.648,
+        "officialWithVeryLow": 93.994,
+        "officialPeople": 21468,
+        "defended": 0.0,
+        "undefended": 91.71
+      },
+      {
+        "code": "E07000010",
+        "name": "Fenland",
+        "official": 16.721,
+        "officialWithVeryLow": 38.127,
+        "officialPeople": 19428,
+        "defended": 3.693,
+        "undefended": 19.912
+      },
+      {
+        "code": "E07000137",
+        "name": "East Lindsey",
+        "official": 29.51,
+        "officialWithVeryLow": 54.724,
+        "officialPeople": 64948,
+        "defended": 16.722,
+        "undefended": 42.207
+      },
+      {
+        "code": "E06000053",
+        "name": "Isles of Scilly",
+        "official": 10.709,
+        "officialWithVeryLow": 12.892,
+        "officialPeople": 314,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000223",
+        "name": "Adur",
+        "official": 8.433,
+        "officialWithVeryLow": 15.056,
+        "officialPeople": 5945,
+        "defended": 0.0,
+        "undefended": 4.123
+      },
+      {
+        "code": "E07000121",
+        "name": "Lancaster",
+        "official": 8.621,
+        "officialWithVeryLow": 17.529,
+        "officialPeople": 14470,
+        "defended": 0.987,
+        "undefended": 9.912
+      },
+      {
+        "code": "E07000236",
+        "name": "Redditch",
+        "official": 1.404,
+        "officialWithVeryLow": 1.414,
+        "officialPeople": 1388,
+        "defended": 9.024,
+        "undefended": 9.024
+      },
+      {
+        "code": "E06000011",
+        "name": "East Riding of Yorkshire",
+        "official": 12.977,
+        "officialWithVeryLow": 19.841,
+        "officialPeople": 57824,
+        "defended": 6.349,
+        "undefended": 19.557
+      },
+      {
+        "code": "E06000012",
+        "name": "North East Lincolnshire",
+        "official": 21.939,
+        "officialWithVeryLow": 42.006,
+        "officialPeople": 40215,
+        "defended": 15.54,
+        "undefended": 40.121
+      },
+      {
+        "code": "E06000017",
+        "name": "Rutland",
+        "official": 0.931,
+        "officialWithVeryLow": 0.975,
+        "officialPeople": 407,
+        "defended": 7.279,
+        "undefended": 7.279
+      },
+      {
+        "code": "E07000036",
+        "name": "Erewash",
+        "official": 17.399,
+        "officialWithVeryLow": 24.324,
+        "officialPeople": 22153,
+        "defended": 11.363,
+        "undefended": 18.286
+      },
+      {
+        "code": "E08000017",
+        "name": "Doncaster",
+        "official": 15.776,
+        "officialWithVeryLow": 20.308,
+        "officialPeople": 55682,
+        "defended": 10.19,
+        "undefended": 13.637
+      },
+      {
+        "code": "E07000009",
+        "name": "East Cambridgeshire",
+        "official": 5.058,
+        "officialWithVeryLow": 8.036,
+        "officialPeople": 5055,
+        "defended": 0.0,
+        "undefended": 8.729
+      },
+      {
+        "code": "E07000146",
+        "name": "King's Lynn and West Norfolk",
+        "official": 7.83,
+        "officialWithVeryLow": 32.663,
+        "officialPeople": 14230,
+        "defended": 2.849,
+        "undefended": 29.009
+      },
+      {
+        "code": "E07000193",
+        "name": "East Staffordshire",
+        "official": 2.059,
+        "officialWithVeryLow": 21.332,
+        "officialPeople": 2816,
+        "defended": 7.009,
+        "undefended": 24.626
+      },
+      {
+        "code": "E07000133",
+        "name": "Melton",
+        "official": 4.517,
+        "officialWithVeryLow": 6.769,
+        "officialPeople": 2751,
+        "defended": 0.0,
+        "undefended": 3.117
+      },
+      {
+        "code": "E07000108",
+        "name": "Dover",
+        "official": 5.567,
+        "officialWithVeryLow": 9.69,
+        "officialPeople": 7728,
+        "defended": 1.173,
+        "undefended": 4.64
+      },
+      {
+        "code": "E07000138",
+        "name": "Lincoln",
+        "official": 22.032,
+        "officialWithVeryLow": 24.539,
+        "officialPeople": 28127,
+        "defended": 17.727,
+        "undefended": 19.596
+      },
+      {
+        "code": "E07000042",
+        "name": "Mid Devon",
+        "official": 6.336,
+        "officialWithVeryLow": 7.922,
+        "officialPeople": 5898,
+        "defended": 10.478,
+        "undefended": 10.478
+      },
+      {
+        "code": "E07000067",
+        "name": "Braintree",
+        "official": 2.195,
+        "officialWithVeryLow": 2.551,
+        "officialPeople": 3877,
+        "defended": 6.301,
+        "undefended": 6.301
+      },
+      {
+        "code": "E07000033",
+        "name": "Bolsover",
+        "official": 0.391,
+        "officialWithVeryLow": 0.391,
+        "officialPeople": 367,
+        "defended": 4.468,
+        "undefended": 4.468
+      },
+      {
+        "code": "E07000040",
+        "name": "East Devon",
+        "official": 5.913,
+        "officialWithVeryLow": 7.433,
+        "officialPeople": 10696,
+        "defended": 9.979,
+        "undefended": 8.76
+      },
+      {
+        "code": "E07000175",
+        "name": "Newark and Sherwood",
+        "official": 11.52,
+        "officialWithVeryLow": 11.793,
+        "officialPeople": 16305,
+        "defended": 15.563,
+        "undefended": 13.369
+      },
+      {
+        "code": "E07000065",
+        "name": "Wealden",
+        "official": 1.386,
+        "officialWithVeryLow": 2.926,
+        "officialPeople": 2473,
+        "defended": 5.42,
+        "undefended": 6.286
+      },
+      {
+        "code": "E07000109",
+        "name": "Gravesham",
+        "official": 0.539,
+        "officialWithVeryLow": 3.273,
+        "officialPeople": 574,
+        "defended": 4.469,
+        "undefended": 5.605
+      },
+      {
+        "code": "E06000013",
+        "name": "North Lincolnshire",
+        "official": 5.797,
+        "officialWithVeryLow": 13.623,
+        "officialPeople": 10743,
+        "defended": 1.911,
+        "undefended": 9.181
+      },
+      {
+        "code": "E09000021",
+        "name": "Kingston upon Thames",
+        "official": 10.052,
+        "officialWithVeryLow": 10.055,
+        "officialPeople": 18397,
+        "defended": 6.193,
+        "undefended": 6.193
+      },
+      {
+        "code": "E07000107",
+        "name": "Dartford",
+        "official": 3.85,
+        "officialWithVeryLow": 6.792,
+        "officialPeople": 4653,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E08000006",
+        "name": "Salford",
+        "official": 12.99,
+        "officialWithVeryLow": 13.106,
+        "officialPeople": 41862,
+        "defended": 9.233,
+        "undefended": 8.847
+      },
+      {
+        "code": "E06000019",
+        "name": "Herefordshire, County of",
+        "official": 4.557,
+        "officialWithVeryLow": 4.824,
+        "officialPeople": 10082,
+        "defended": 8.303,
+        "undefended": 8.303
+      },
+      {
+        "code": "E07000046",
+        "name": "Torridge",
+        "official": 2.275,
+        "officialWithVeryLow": 3.275,
+        "officialPeople": 1880,
+        "defended": 5.87,
+        "undefended": 5.87
+      },
+      {
+        "code": "E06000037",
+        "name": "West Berkshire",
+        "official": 6.165,
+        "officialWithVeryLow": 6.491,
+        "officialPeople": 10555,
+        "defended": 2.641,
+        "undefended": 2.641
+      },
+      {
+        "code": "E09000025",
+        "name": "Newham",
+        "official": 10.766,
+        "officialWithVeryLow": 34.983,
+        "officialPeople": 33658,
+        "defended": 7.248,
+        "undefended": 28.712
+      },
+      {
+        "code": "E06000024",
+        "name": "North Somerset",
+        "official": 6.789,
+        "officialWithVeryLow": 41.063,
+        "officialPeople": 17029,
+        "defended": 3.319,
+        "undefended": 40.181
+      },
+      {
+        "code": "E07000047",
+        "name": "West Devon",
+        "official": 6.6,
+        "officialWithVeryLow": 7.774,
+        "officialPeople": 4351,
+        "defended": 10.066,
+        "undefended": 10.066
+      },
+      {
+        "code": "E09000015",
+        "name": "Harrow",
+        "official": 2.867,
+        "officialWithVeryLow": 2.981,
+        "officialPeople": 6621,
+        "defended": 6.327,
+        "undefended": 6.327
+      },
+      {
+        "code": "E07000181",
+        "name": "West Oxfordshire",
+        "official": 3.407,
+        "officialWithVeryLow": 3.677,
+        "officialPeople": 4355,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000075",
+        "name": "Rochford",
+        "official": 3.318,
+        "officialWithVeryLow": 4.273,
+        "officialPeople": 2994,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000076",
+        "name": "Tendring",
+        "official": 7.605,
+        "officialWithVeryLow": 10.52,
+        "officialPeople": 13723,
+        "defended": 4.321,
+        "undefended": 4.321
+      },
+      {
+        "code": "E07000080",
+        "name": "Forest of Dean",
+        "official": 2.832,
+        "officialWithVeryLow": 3.055,
+        "officialPeople": 2813,
+        "defended": 6.087,
+        "undefended": 6.087
+      },
+      {
+        "code": "E07000141",
+        "name": "South Kesteven",
+        "official": 5.518,
+        "officialWithVeryLow": 7.862,
+        "officialPeople": 9192,
+        "defended": 2.321,
+        "undefended": 4.164
+      },
+      {
+        "code": "E09000027",
+        "name": "Richmond upon Thames",
+        "official": 10.648,
+        "officialWithVeryLow": 20.303,
+        "officialPeople": 21806,
+        "defended": 7.454,
+        "undefended": 10.332
+      },
+      {
+        "code": "E08000013",
+        "name": "St. Helens",
+        "official": 0.884,
+        "officialWithVeryLow": 0.943,
+        "officialPeople": 1825,
+        "defended": 4.06,
+        "undefended": 4.06
+      },
+      {
+        "code": "E06000031",
+        "name": "Peterborough",
+        "official": 3.901,
+        "officialWithVeryLow": 5.53,
+        "officialPeople": 8425,
+        "defended": 0.759,
+        "undefended": 2.372
+      },
+      {
+        "code": "E07000179",
+        "name": "South Oxfordshire",
+        "official": 4.083,
+        "officialWithVeryLow": 4.083,
+        "officialPeople": 6593,
+        "defended": 0.95,
+        "undefended": 0.95
+      },
+      {
+        "code": "E07000115",
+        "name": "Tonbridge and Malling",
+        "official": 8.098,
+        "officialWithVeryLow": 8.958,
+        "officialPeople": 11027,
+        "defended": 4.989,
+        "undefended": 4.989
+      },
+      {
+        "code": "E07000222",
+        "name": "Warwick",
+        "official": 6.102,
+        "officialWithVeryLow": 6.256,
+        "officialPeople": 10765,
+        "defended": 3.002,
+        "undefended": 1.12
+      },
+      {
+        "code": "E07000243",
+        "name": "Stevenage",
+        "official": 0.987,
+        "officialWithVeryLow": 1.003,
+        "officialPeople": 1104,
+        "defended": 4.073,
+        "undefended": 4.073
+      },
+      {
+        "code": "E07000126",
+        "name": "South Ribble",
+        "official": 6.526,
+        "officialWithVeryLow": 6.671,
+        "officialPeople": 8230,
+        "defended": 9.61,
+        "undefended": 9.61
+      },
+      {
+        "code": "E07000176",
+        "name": "Rushcliffe",
+        "official": 14.216,
+        "officialWithVeryLow": 18.122,
+        "officialPeople": 19526,
+        "defended": 17.211,
+        "undefended": 20.239
+      },
+      {
+        "code": "E07000044",
+        "name": "South Hams",
+        "official": 5.213,
+        "officialWithVeryLow": 5.239,
+        "officialPeople": 5902,
+        "defended": 2.266,
+        "undefended": 2.266
+      },
+      {
+        "code": "E07000062",
+        "name": "Hastings",
+        "official": 2.94,
+        "officialWithVeryLow": 4.203,
+        "officialPeople": 3168,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000113",
+        "name": "Swale",
+        "official": 2.788,
+        "officialWithVeryLow": 17.594,
+        "officialPeople": 4660,
+        "defended": 0.0,
+        "undefended": 16.575
+      },
+      {
+        "code": "E07000180",
+        "name": "Vale of White Horse",
+        "official": 5.152,
+        "officialWithVeryLow": 5.333,
+        "officialPeople": 7980,
+        "defended": 2.368,
+        "undefended": 3.207
+      },
+      {
+        "code": "E06000036",
+        "name": "Bracknell Forest",
+        "official": 3.638,
+        "officialWithVeryLow": 3.638,
+        "officialPeople": 4762,
+        "defended": 0.935,
+        "undefended": 0.935
+      },
+      {
+        "code": "E08000039",
+        "name": "Sheffield",
+        "official": 4.714,
+        "officialWithVeryLow": 4.739,
+        "officialPeople": 31799,
+        "defended": 2.094,
+        "undefended": 2.094
+      },
+      {
+        "code": "E07000196",
+        "name": "South Staffordshire",
+        "official": 1.625,
+        "officialWithVeryLow": 1.838,
+        "officialPeople": 1916,
+        "defended": 4.238,
+        "undefended": 5.662
+      },
+      {
+        "code": "E07000079",
+        "name": "Cotswold",
+        "official": 6.375,
+        "officialWithVeryLow": 7.061,
+        "officialPeople": 7057,
+        "defended": 8.985,
+        "undefended": 7.013
+      },
+      {
+        "code": "E06000018",
+        "name": "Nottingham",
+        "official": 8.859,
+        "officialWithVeryLow": 9.278,
+        "officialPeople": 31766,
+        "defended": 11.437,
+        "undefended": 11.437
+      },
+      {
+        "code": "E07000008",
+        "name": "Cambridge",
+        "official": 3.394,
+        "officialWithVeryLow": 3.399,
+        "officialPeople": 5029,
+        "defended": 0.846,
+        "undefended": 0.846
+      },
+      {
+        "code": "E09000023",
+        "name": "Lewisham",
+        "official": 5.782,
+        "officialWithVeryLow": 13.138,
+        "officialPeople": 19223,
+        "defended": 3.293,
+        "undefended": 8.527
+      },
+      {
+        "code": "E09000002",
+        "name": "Barking and Dagenham",
+        "official": 12.921,
+        "officialWithVeryLow": 16.994,
+        "officialPeople": 25892,
+        "defended": 10.442,
+        "undefended": 13.137
+      },
+      {
+        "code": "E07000172",
+        "name": "Broxtowe",
+        "official": 12.743,
+        "officialWithVeryLow": 13.565,
+        "officialPeople": 15986,
+        "defended": 10.281,
+        "undefended": 10.185
+      },
+      {
+        "code": "E07000192",
+        "name": "Cannock Chase",
+        "official": 0.896,
+        "officialWithVeryLow": 1.347,
+        "officialPeople": 1002,
+        "defended": 3.301,
+        "undefended": 3.301
+      },
+      {
+        "code": "E07000122",
+        "name": "Pendle",
+        "official": 4.675,
+        "officialWithVeryLow": 4.988,
+        "officialPeople": 4700,
+        "defended": 7.076,
+        "undefended": 8.54
+      },
+      {
+        "code": "E07000012",
+        "name": "South Cambridgeshire",
+        "official": 4.015,
+        "officialWithVeryLow": 4.08,
+        "officialPeople": 7414,
+        "defended": 1.637,
+        "undefended": 0.799
+      },
+      {
+        "code": "E07000209",
+        "name": "Guildford",
+        "official": 3.389,
+        "officialWithVeryLow": 3.396,
+        "officialPeople": 5407,
+        "defended": 1.029,
+        "undefended": 1.029
+      },
+      {
+        "code": "E06000046",
+        "name": "Isle of Wight",
+        "official": 2.346,
+        "officialWithVeryLow": 2.418,
+        "officialPeople": 4222,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E08000008",
+        "name": "Tameside",
+        "official": 1.139,
+        "officialWithVeryLow": 1.139,
+        "officialPeople": 2975,
+        "defended": 3.455,
+        "undefended": 3.455
+      },
+      {
+        "code": "E07000197",
+        "name": "Stafford",
+        "official": 1.737,
+        "officialWithVeryLow": 2.012,
+        "officialPeople": 2720,
+        "defended": 4.029,
+        "undefended": 4.029
+      },
+      {
+        "code": "E07000112",
+        "name": "Folkestone and Hythe",
+        "official": 6.461,
+        "officialWithVeryLow": 19.909,
+        "officialPeople": 8461,
+        "defended": 4.185,
+        "undefended": 18.406
+      },
+      {
+        "code": "E06000066",
+        "name": "Somerset",
+        "official": 8.35,
+        "officialWithVeryLow": 15.471,
+        "officialPeople": 55126,
+        "defended": 6.08,
+        "undefended": 17.057
+      },
+      {
+        "code": "E06000014",
+        "name": "York",
+        "official": 8.543,
+        "officialWithVeryLow": 10.108,
+        "officialPeople": 18871,
+        "defended": 10.76,
+        "undefended": 10.183
+      },
+      {
+        "code": "E06000039",
+        "name": "Slough",
+        "official": 6.369,
+        "officialWithVeryLow": 8.751,
+        "officialPeople": 8711,
+        "defended": 8.569,
+        "undefended": 8.673
+      },
+      {
+        "code": "E06000009",
+        "name": "Blackpool",
+        "official": 5.429,
+        "officialWithVeryLow": 6.999,
+        "officialPeople": 9644,
+        "defended": 3.262,
+        "undefended": 4.392
+      },
+      {
+        "code": "E08000005",
+        "name": "Rochdale",
+        "official": 2.368,
+        "officialWithVeryLow": 2.462,
+        "officialPeople": 5603,
+        "defended": 4.498,
+        "undefended": 4.498
+      },
+      {
+        "code": "E07000210",
+        "name": "Mole Valley",
+        "official": 2.127,
+        "officialWithVeryLow": 2.258,
+        "officialPeople": 2009,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E09000014",
+        "name": "Haringey",
+        "official": 3.6,
+        "officialWithVeryLow": 8.982,
+        "officialPeople": 10058,
+        "defended": 5.674,
+        "undefended": 5.233
+      },
+      {
+        "code": "E07000135",
+        "name": "Oadby and Wigston",
+        "official": 0.792,
+        "officialWithVeryLow": 0.918,
+        "officialPeople": 466,
+        "defended": 2.861,
+        "undefended": 2.861
+      },
+      {
+        "code": "E06000035",
+        "name": "Medway",
+        "official": 2.05,
+        "officialWithVeryLow": 4.324,
+        "officialPeople": 5924,
+        "defended": 0.0,
+        "undefended": 2.492
+      },
+      {
+        "code": "E09000011",
+        "name": "Greenwich",
+        "official": 4.099,
+        "officialWithVeryLow": 18.555,
+        "officialPeople": 12766,
+        "defended": 2.051,
+        "undefended": 15.785
+      },
+      {
+        "code": "E08000028",
+        "name": "Sandwell",
+        "official": 2.047,
+        "officialWithVeryLow": 2.244,
+        "officialPeople": 6688,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000127",
+        "name": "West Lancashire",
+        "official": 2.496,
+        "officialWithVeryLow": 7.331,
+        "officialPeople": 3332,
+        "defended": 4.532,
+        "undefended": 9.478
+      },
+      {
+        "code": "E07000095",
+        "name": "Broxbourne",
+        "official": 8.283,
+        "officialWithVeryLow": 11.861,
+        "officialPeople": 8404,
+        "defended": 6.276,
+        "undefended": 10.847
+      },
+      {
+        "code": "E07000106",
+        "name": "Canterbury",
+        "official": 7.752,
+        "officialWithVeryLow": 10.881,
+        "officialPeople": 14518,
+        "defended": 5.751,
+        "undefended": 8.0
+      },
+      {
+        "code": "E06000023",
+        "name": "Bristol, City of",
+        "official": 5.843,
+        "officialWithVeryLow": 7.86,
+        "officialPeople": 29945,
+        "defended": 3.861,
+        "undefended": 6.528
+      },
+      {
+        "code": "E06000051",
+        "name": "Shropshire",
+        "official": 2.995,
+        "officialWithVeryLow": 3.029,
+        "officialPeople": 10981,
+        "defended": 4.912,
+        "undefended": 4.912
+      },
+      {
+        "code": "E07000239",
+        "name": "Wyre Forest",
+        "official": 3.827,
+        "officialWithVeryLow": 4.093,
+        "officialPeople": 4558,
+        "defended": 1.938,
+        "undefended": 1.938
+      },
+      {
+        "code": "E07000091",
+        "name": "New Forest",
+        "official": 4.199,
+        "officialWithVeryLow": 4.861,
+        "officialPeople": 8418,
+        "defended": 2.338,
+        "undefended": 2.338
+      },
+      {
+        "code": "E07000194",
+        "name": "Lichfield",
+        "official": 1.828,
+        "officialWithVeryLow": 1.862,
+        "officialPeople": 2178,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000213",
+        "name": "Spelthorne",
+        "official": 30.943,
+        "officialWithVeryLow": 44.381,
+        "officialPeople": 33092,
+        "defended": 29.124,
+        "undefended": 43.499
+      },
+      {
+        "code": "E07000226",
+        "name": "Crawley",
+        "official": 4.484,
+        "officialWithVeryLow": 4.784,
+        "officialPeople": 5793,
+        "defended": 6.292,
+        "undefended": 6.292
+      },
+      {
+        "code": "E07000200",
+        "name": "Babergh",
+        "official": 2.101,
+        "officialWithVeryLow": 2.289,
+        "officialPeople": 2316,
+        "defended": 3.894,
+        "undefended": 3.894
+      },
+      {
+        "code": "E08000009",
+        "name": "Trafford",
+        "official": 3.278,
+        "officialWithVeryLow": 4.791,
+        "officialPeople": 8102,
+        "defended": 1.494,
+        "undefended": 1.494
+      },
+      {
+        "code": "E06000065",
+        "name": "North Yorkshire",
+        "official": 9.444,
+        "officialWithVeryLow": 10.841,
+        "officialPeople": 69958,
+        "defended": 11.227,
+        "undefended": 9.988
+      },
+      {
+        "code": "E07000043",
+        "name": "North Devon",
+        "official": 6.92,
+        "officialWithVeryLow": 9.806,
+        "officialPeople": 8380,
+        "defended": 5.139,
+        "undefended": 8.154
+      },
+      {
+        "code": "E07000074",
+        "name": "Maldon",
+        "official": 6.974,
+        "officialWithVeryLow": 13.427,
+        "officialPeople": 5122,
+        "defended": 5.223,
+        "undefended": 10.526
+      },
+      {
+        "code": "E08000033",
+        "name": "Calderdale",
+        "official": 5.049,
+        "officialWithVeryLow": 5.141,
+        "officialPeople": 12190,
+        "defended": 6.799,
+        "undefended": 6.799
+      },
+      {
+        "code": "E07000098",
+        "name": "Hertsmere",
+        "official": 1.645,
+        "officialWithVeryLow": 1.741,
+        "officialPeople": 1792,
+        "defended": 3.393,
+        "undefended": 3.393
+      },
+      {
+        "code": "E07000129",
+        "name": "Blaby",
+        "official": 1.74,
+        "officialWithVeryLow": 1.74,
+        "officialPeople": 1854,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E06000057",
+        "name": "Northumberland",
+        "official": 2.57,
+        "officialWithVeryLow": 3.016,
+        "officialPeople": 10070,
+        "defended": 4.31,
+        "undefended": 4.31
+      },
+      {
+        "code": "E06000055",
+        "name": "Bedford",
+        "official": 4.191,
+        "officialWithVeryLow": 4.439,
+        "officialPeople": 8142,
+        "defended": 5.926,
+        "undefended": 5.926
+      },
+      {
+        "code": "E07000235",
+        "name": "Malvern Hills",
+        "official": 3.779,
+        "officialWithVeryLow": 3.781,
+        "officialPeople": 3463,
+        "defended": 5.416,
+        "undefended": 5.416
+      },
+      {
+        "code": "E07000207",
+        "name": "Elmbridge",
+        "official": 19.411,
+        "officialWithVeryLow": 19.693,
+        "officialPeople": 27932,
+        "defended": 17.779,
+        "undefended": 17.779
+      },
+      {
+        "code": "E07000217",
+        "name": "Woking",
+        "official": 4.807,
+        "officialWithVeryLow": 5.82,
+        "officialPeople": 5267,
+        "defended": 6.402,
+        "undefended": 6.402
+      },
+      {
+        "code": "E06000063",
+        "name": "Cumberland",
+        "official": 8.801,
+        "officialWithVeryLow": 9.153,
+        "officialPeople": 29586,
+        "defended": 7.239,
+        "undefended": 7.754
+      },
+      {
+        "code": "E07000216",
+        "name": "Waverley",
+        "official": 3.193,
+        "officialWithVeryLow": 3.207,
+        "officialPeople": 4422,
+        "defended": 4.753,
+        "undefended": 4.753
+      },
+      {
+        "code": "E07000090",
+        "name": "Havant",
+        "official": 5.177,
+        "officialWithVeryLow": 6.494,
+        "officialPeople": 7007,
+        "defended": 3.623,
+        "undefended": 4.594
+      },
+      {
+        "code": "E07000145",
+        "name": "Great Yarmouth",
+        "official": 14.722,
+        "officialWithVeryLow": 16.998,
+        "officialPeople": 17657,
+        "defended": 13.18,
+        "undefended": 8.667
+      },
+      {
+        "code": "E07000116",
+        "name": "Tunbridge Wells",
+        "official": 4.058,
+        "officialWithVeryLow": 4.084,
+        "officialPeople": 5119,
+        "defended": 5.588,
+        "undefended": 5.588
+      },
+      {
+        "code": "E07000203",
+        "name": "Mid Suffolk",
+        "official": 2.012,
+        "officialWithVeryLow": 2.181,
+        "officialPeople": 2535,
+        "defended": 3.528,
+        "undefended": 3.528
+      },
+      {
+        "code": "E09000016",
+        "name": "Havering",
+        "official": 2.573,
+        "officialWithVeryLow": 5.086,
+        "officialPeople": 6674,
+        "defended": 4.085,
+        "undefended": 5.793
+      },
+      {
+        "code": "E06000002",
+        "name": "Middlesbrough",
+        "official": 2.479,
+        "officialWithVeryLow": 2.831,
+        "officialPeople": 4058,
+        "defended": 0.974,
+        "undefended": 2.172
+      },
+      {
+        "code": "E06000027",
+        "name": "Torbay",
+        "official": 1.897,
+        "officialWithVeryLow": 2.357,
+        "officialPeople": 3320,
+        "defended": 3.395,
+        "undefended": 3.395
+      },
+      {
+        "code": "E07000123",
+        "name": "Preston",
+        "official": 4.543,
+        "officialWithVeryLow": 4.803,
+        "officialPeople": 7628,
+        "defended": 3.048,
+        "undefended": 3.048
+      },
+      {
+        "code": "E08000035",
+        "name": "Leeds",
+        "official": 3.626,
+        "officialWithVeryLow": 3.923,
+        "officialPeople": 34639,
+        "defended": 2.156,
+        "undefended": 2.427
+      },
+      {
+        "code": "E06000050",
+        "name": "Cheshire West and Chester",
+        "official": 1.468,
+        "officialWithVeryLow": 1.747,
+        "officialPeople": 6000,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000064",
+        "name": "Rother",
+        "official": 4.621,
+        "officialWithVeryLow": 9.146,
+        "officialPeople": 5331,
+        "defended": 3.155,
+        "undefended": 3.155
+      },
+      {
+        "code": "E06000054",
+        "name": "Wiltshire",
+        "official": 2.97,
+        "officialWithVeryLow": 3.019,
+        "officialPeople": 16691,
+        "defended": 4.431,
+        "undefended": 4.431
+      },
+      {
+        "code": "E07000086",
+        "name": "Eastleigh",
+        "official": 1.656,
+        "officialWithVeryLow": 1.949,
+        "officialPeople": 2428,
+        "defended": 3.092,
+        "undefended": 3.914
+      },
+      {
+        "code": "E06000061",
+        "name": "North Northamptonshire",
+        "official": 0.646,
+        "officialWithVeryLow": 0.745,
+        "officialPeople": 2573,
+        "defended": 2.08,
+        "undefended": 1.484
+      },
+      {
+        "code": "E06000040",
+        "name": "Windsor and Maidenhead",
+        "official": 24.812,
+        "officialWithVeryLow": 27.713,
+        "officialPeople": 40167,
+        "defended": 23.392,
+        "undefended": 26.516
+      },
+      {
+        "code": "E06000064",
+        "name": "Westmorland and Furness",
+        "official": 7.354,
+        "officialWithVeryLow": 8.707,
+        "officialPeople": 21291,
+        "defended": 8.772,
+        "undefended": 9.309
+      },
+      {
+        "code": "E07000045",
+        "name": "Teignbridge",
+        "official": 7.451,
+        "officialWithVeryLow": 8.843,
+        "officialPeople": 11738,
+        "defended": 6.035,
+        "undefended": 6.951
+      },
+      {
+        "code": "E07000111",
+        "name": "Sevenoaks",
+        "official": 3.676,
+        "officialWithVeryLow": 3.701,
+        "officialPeople": 4593,
+        "defended": 5.089,
+        "undefended": 5.089
+      },
+      {
+        "code": "E06000041",
+        "name": "Wokingham",
+        "official": 3.092,
+        "officialWithVeryLow": 3.092,
+        "officialPeople": 5555,
+        "defended": 1.69,
+        "undefended": 1.69
+      },
+      {
+        "code": "E09000024",
+        "name": "Merton",
+        "official": 7.699,
+        "officialWithVeryLow": 7.724,
+        "officialPeople": 16032,
+        "defended": 6.309,
+        "undefended": 5.621
+      },
+      {
+        "code": "E07000198",
+        "name": "Staffordshire Moorlands",
+        "official": 1.373,
+        "officialWithVeryLow": 1.419,
+        "officialPeople": 1499,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000242",
+        "name": "East Hertfordshire",
+        "official": 7.324,
+        "officialWithVeryLow": 7.419,
+        "officialPeople": 11657,
+        "defended": 8.694,
+        "undefended": 8.694
+      },
+      {
+        "code": "E07000119",
+        "name": "Fylde",
+        "official": 1.363,
+        "officialWithVeryLow": 4.05,
+        "officialPeople": 1430,
+        "defended": 0.0,
+        "undefended": 1.647
+      },
+      {
+        "code": "E08000026",
+        "name": "Coventry",
+        "official": 3.459,
+        "officialWithVeryLow": 3.498,
+        "officialPeople": 13283,
+        "defended": 2.102,
+        "undefended": 0.445
+      },
+      {
+        "code": "E07000124",
+        "name": "Ribble Valley",
+        "official": 5.896,
+        "officialWithVeryLow": 6.048,
+        "officialPeople": 4353,
+        "defended": 4.545,
+        "undefended": 4.545
+      },
+      {
+        "code": "E07000225",
+        "name": "Chichester",
+        "official": 10.723,
+        "officialWithVeryLow": 11.718,
+        "officialPeople": 15858,
+        "defended": 12.067,
+        "undefended": 10.812
+      },
+      {
+        "code": "E08000034",
+        "name": "Kirklees",
+        "official": 4.043,
+        "officialWithVeryLow": 4.66,
+        "officialPeople": 19380,
+        "defended": 5.376,
+        "undefended": 5.376
+      },
+      {
+        "code": "E07000125",
+        "name": "Rossendale",
+        "official": 8.347,
+        "officialWithVeryLow": 8.467,
+        "officialPeople": 6602,
+        "defended": 7.031,
+        "undefended": 4.218
+      },
+      {
+        "code": "E09000005",
+        "name": "Brent",
+        "official": 4.273,
+        "officialWithVeryLow": 4.273,
+        "officialPeople": 13675,
+        "defended": 5.567,
+        "undefended": 5.567
+      },
+      {
+        "code": "E07000078",
+        "name": "Cheltenham",
+        "official": 2.609,
+        "officialWithVeryLow": 3.883,
+        "officialPeople": 3634,
+        "defended": 3.894,
+        "undefended": 5.101
+      },
+      {
+        "code": "E07000063",
+        "name": "Lewes",
+        "official": 6.242,
+        "officialWithVeryLow": 7.732,
+        "officialPeople": 7078,
+        "defended": 4.962,
+        "undefended": 3.103
+      },
+      {
+        "code": "E08000021",
+        "name": "Newcastle upon Tyne",
+        "official": 0.486,
+        "officialWithVeryLow": 0.497,
+        "officialPeople": 1547,
+        "defended": 1.762,
+        "undefended": 1.762
+      },
+      {
+        "code": "E07000061",
+        "name": "Eastbourne",
+        "official": 1.27,
+        "officialWithVeryLow": 25.215,
+        "officialPeople": 1499,
+        "defended": 0.0,
+        "undefended": 22.735
+      },
+      {
+        "code": "E07000103",
+        "name": "Watford",
+        "official": 1.254,
+        "officialWithVeryLow": 1.261,
+        "officialPeople": 1314,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000094",
+        "name": "Winchester",
+        "official": 1.548,
+        "officialWithVeryLow": 1.783,
+        "officialPeople": 2273,
+        "defended": 2.787,
+        "undefended": 2.787
+      },
+      {
+        "code": "E07000089",
+        "name": "Hart",
+        "official": 2.894,
+        "officialWithVeryLow": 2.899,
+        "officialPeople": 3004,
+        "defended": 1.657,
+        "undefended": 1.657
+      },
+      {
+        "code": "E07000034",
+        "name": "Chesterfield",
+        "official": 2.847,
+        "officialWithVeryLow": 2.945,
+        "officialPeople": 3610,
+        "defended": 1.612,
+        "undefended": 1.612
+      },
+      {
+        "code": "E07000068",
+        "name": "Brentwood",
+        "official": 0.914,
+        "officialWithVeryLow": 0.914,
+        "officialPeople": 776,
+        "defended": 2.14,
+        "undefended": 2.14
+      },
+      {
+        "code": "E07000102",
+        "name": "Three Rivers",
+        "official": 2.901,
+        "officialWithVeryLow": 3.025,
+        "officialPeople": 2770,
+        "defended": 1.682,
+        "undefended": 1.682
+      },
+      {
+        "code": "E07000148",
+        "name": "Norwich",
+        "official": 4.51,
+        "officialWithVeryLow": 4.51,
+        "officialPeople": 7749,
+        "defended": 5.728,
+        "undefended": 5.728
+      },
+      {
+        "code": "E07000066",
+        "name": "Basildon",
+        "official": 1.217,
+        "officialWithVeryLow": 1.582,
+        "officialPeople": 2316,
+        "defended": 0.0,
+        "undefended": 1.697
+      },
+      {
+        "code": "E06000038",
+        "name": "Reading",
+        "official": 7.66,
+        "officialWithVeryLow": 7.831,
+        "officialPeople": 13690,
+        "defended": 6.452,
+        "undefended": 6.452
+      },
+      {
+        "code": "E06000005",
+        "name": "Darlington",
+        "official": 1.178,
+        "officialWithVeryLow": 1.183,
+        "officialPeople": 1533,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E09000018",
+        "name": "Hounslow",
+        "official": 1.756,
+        "officialWithVeryLow": 4.261,
+        "officialPeople": 4677,
+        "defended": 0.608,
+        "undefended": 1.144
+      },
+      {
+        "code": "E07000081",
+        "name": "Gloucester",
+        "official": 7.023,
+        "officialWithVeryLow": 7.118,
+        "officialPeople": 10091,
+        "defended": 5.888,
+        "undefended": 3.59
+      },
+      {
+        "code": "E07000227",
+        "name": "Horsham",
+        "official": 1.13,
+        "officialWithVeryLow": 1.187,
+        "officialPeople": 1799,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E09000003",
+        "name": "Barnet",
+        "official": 2.61,
+        "officialWithVeryLow": 2.674,
+        "officialPeople": 10163,
+        "defended": 3.716,
+        "undefended": 3.716
+      },
+      {
+        "code": "E07000220",
+        "name": "Rugby",
+        "official": 1.089,
+        "officialWithVeryLow": 1.089,
+        "officialPeople": 1378,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000195",
+        "name": "Newcastle-under-Lyme",
+        "official": 1.08,
+        "officialWithVeryLow": 1.211,
+        "officialPeople": 1514,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E08000036",
+        "name": "Wakefield",
+        "official": 3.868,
+        "officialWithVeryLow": 4.305,
+        "officialPeople": 15753,
+        "defended": 2.8,
+        "undefended": 3.286
+      },
+      {
+        "code": "E09000017",
+        "name": "Hillingdon",
+        "official": 4.097,
+        "officialWithVeryLow": 4.502,
+        "officialPeople": 11457,
+        "defended": 3.054,
+        "undefended": 4.228
+      },
+      {
+        "code": "E07000241",
+        "name": "Welwyn Hatfield",
+        "official": 1.003,
+        "officialWithVeryLow": 1.033,
+        "officialPeople": 1321,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000038",
+        "name": "North East Derbyshire",
+        "official": 0.627,
+        "officialWithVeryLow": 0.942,
+        "officialPeople": 743,
+        "defended": 1.625,
+        "undefended": 1.625
+      },
+      {
+        "code": "E07000199",
+        "name": "Tamworth",
+        "official": 8.248,
+        "officialWithVeryLow": 8.35,
+        "officialPeople": 6914,
+        "defended": 7.273,
+        "undefended": 7.273
+      },
+      {
+        "code": "E07000117",
+        "name": "Burnley",
+        "official": 4.363,
+        "officialWithVeryLow": 4.459,
+        "officialPeople": 4479,
+        "defended": 3.403,
+        "undefended": 4.925
+      },
+      {
+        "code": "E08000037",
+        "name": "Gateshead",
+        "official": 0.952,
+        "officialWithVeryLow": 0.953,
+        "officialPeople": 2247,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000142",
+        "name": "West Lindsey",
+        "official": 12.06,
+        "officialWithVeryLow": 14.441,
+        "officialPeople": 13968,
+        "defended": 11.114,
+        "undefended": 9.3
+      },
+      {
+        "code": "E08000001",
+        "name": "Bolton",
+        "official": 1.512,
+        "officialWithVeryLow": 1.579,
+        "officialPeople": 4743,
+        "defended": 2.447,
+        "undefended": 2.447
+      },
+      {
+        "code": "E08000004",
+        "name": "Oldham",
+        "official": 1.379,
+        "officialWithVeryLow": 1.381,
+        "officialPeople": 3325,
+        "defended": 0.458,
+        "undefended": 0.458
+      },
+      {
+        "code": "E07000170",
+        "name": "Ashfield",
+        "official": 0.912,
+        "officialWithVeryLow": 0.912,
+        "officialPeople": 1280,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E06000056",
+        "name": "Central Bedfordshire",
+        "official": 1.845,
+        "officialWithVeryLow": 1.943,
+        "officialPeople": 6000,
+        "defended": 0.933,
+        "undefended": 0.933
+      },
+      {
+        "code": "E07000114",
+        "name": "Thanet",
+        "official": 0.896,
+        "officialWithVeryLow": 1.284,
+        "officialPeople": 1528,
+        "defended": 0.0,
+        "undefended": 0.789
+      },
+      {
+        "code": "E07000085",
+        "name": "East Hampshire",
+        "official": 0.883,
+        "officialWithVeryLow": 1.01,
+        "officialPeople": 1195,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000070",
+        "name": "Chelmsford",
+        "official": 3.335,
+        "officialWithVeryLow": 4.242,
+        "officialPeople": 6481,
+        "defended": 4.211,
+        "undefended": 4.211
+      },
+      {
+        "code": "E07000092",
+        "name": "Rushmoor",
+        "official": 0.859,
+        "officialWithVeryLow": 1.094,
+        "officialPeople": 876,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E06000004",
+        "name": "Stockton-on-Tees",
+        "official": 1.506,
+        "officialWithVeryLow": 1.607,
+        "officialPeople": 3339,
+        "defended": 0.652,
+        "undefended": 0.652
+      },
+      {
+        "code": "E09000032",
+        "name": "Wandsworth",
+        "official": 6.175,
+        "officialWithVeryLow": 18.053,
+        "officialPeople": 22931,
+        "defended": 5.322,
+        "undefended": 12.03
+      },
+      {
+        "code": "E07000037",
+        "name": "High Peak",
+        "official": 3.396,
+        "officialWithVeryLow": 3.471,
+        "officialPeople": 3679,
+        "defended": 4.24,
+        "undefended": 4.24
+      },
+      {
+        "code": "E07000072",
+        "name": "Epping Forest",
+        "official": 3.354,
+        "officialWithVeryLow": 5.723,
+        "officialPeople": 4670,
+        "defended": 2.518,
+        "undefended": 2.518
+      },
+      {
+        "code": "E07000178",
+        "name": "Oxford",
+        "official": 9.218,
+        "officialWithVeryLow": 9.218,
+        "officialPeople": 15979,
+        "defended": 8.392,
+        "undefended": 8.392
+      },
+      {
+        "code": "E07000128",
+        "name": "Wyre",
+        "official": 15.045,
+        "officialWithVeryLow": 48.562,
+        "officialPeople": 20632,
+        "defended": 14.229,
+        "undefended": 49.996
+      },
+      {
+        "code": "E07000132",
+        "name": "Hinckley and Bosworth",
+        "official": 0.388,
+        "officialWithVeryLow": 0.392,
+        "officialPeople": 495,
+        "defended": 1.204,
+        "undefended": 1.204
+      },
+      {
+        "code": "E09000006",
+        "name": "Bromley",
+        "official": 2.351,
+        "officialWithVeryLow": 2.359,
+        "officialPeople": 7971,
+        "defended": 1.541,
+        "undefended": 1.541
+      },
+      {
+        "code": "E07000177",
+        "name": "Cherwell",
+        "official": 1.069,
+        "officialWithVeryLow": 2.013,
+        "officialPeople": 1906,
+        "defended": 1.878,
+        "undefended": 2.912
+      },
+      {
+        "code": "E07000144",
+        "name": "Broadland",
+        "official": 0.802,
+        "officialWithVeryLow": 0.863,
+        "officialPeople": 1223,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000083",
+        "name": "Tewkesbury",
+        "official": 3.721,
+        "officialWithVeryLow": 3.936,
+        "officialPeople": 4327,
+        "defended": 4.518,
+        "undefended": 4.518
+      },
+      {
+        "code": "E07000143",
+        "name": "Breckland",
+        "official": 0.794,
+        "officialWithVeryLow": 0.794,
+        "officialPeople": 1280,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000221",
+        "name": "Stratford-on-Avon",
+        "official": 3.896,
+        "officialWithVeryLow": 4.338,
+        "officialPeople": 6317,
+        "defended": 3.103,
+        "undefended": 3.103
+      },
+      {
+        "code": "E09000029",
+        "name": "Sutton",
+        "official": 2.407,
+        "officialWithVeryLow": 2.414,
+        "officialPeople": 4953,
+        "defended": 1.618,
+        "undefended": 1.618
+      },
+      {
+        "code": "E07000088",
+        "name": "Gosport",
+        "official": 2.683,
+        "officialWithVeryLow": 2.776,
+        "officialPeople": 2401,
+        "defended": 3.47,
+        "undefended": 3.47
+      },
+      {
+        "code": "E07000071",
+        "name": "Colchester",
+        "official": 1.659,
+        "officialWithVeryLow": 3.457,
+        "officialPeople": 3401,
+        "defended": 2.433,
+        "undefended": 3.493
+      },
+      {
+        "code": "E06000007",
+        "name": "Warrington",
+        "official": 11.583,
+        "officialWithVeryLow": 11.886,
+        "officialPeople": 26677,
+        "defended": 12.357,
+        "undefended": 12.357
+      },
+      {
+        "code": "E09000009",
+        "name": "Ealing",
+        "official": 1.299,
+        "officialWithVeryLow": 1.319,
+        "officialPeople": 4720,
+        "defended": 0.554,
+        "undefended": 0.554
+      },
+      {
+        "code": "E08000032",
+        "name": "Bradford",
+        "official": 2.365,
+        "officialWithVeryLow": 2.441,
+        "officialPeople": 13047,
+        "defended": 1.623,
+        "undefended": 0.857
+      },
+      {
+        "code": "E07000069",
+        "name": "Castle Point",
+        "official": 1.038,
+        "officialWithVeryLow": 45.977,
+        "officialPeople": 1007,
+        "defended": 1.766,
+        "undefended": 42.78
+      },
+      {
+        "code": "E06000060",
+        "name": "Buckinghamshire",
+        "official": 3.056,
+        "officialWithVeryLow": 3.396,
+        "officialPeople": 17683,
+        "defended": 3.774,
+        "undefended": 3.774
+      },
+      {
+        "code": "E06000022",
+        "name": "Bath and North East Somerset",
+        "official": 6.767,
+        "officialWithVeryLow": 7.401,
+        "officialPeople": 13971,
+        "defended": 6.053,
+        "undefended": 6.053
+      },
+      {
+        "code": "E07000096",
+        "name": "Dacorum",
+        "official": 0.701,
+        "officialWithVeryLow": 1.778,
+        "officialPeople": 1128,
+        "defended": 0.0,
+        "undefended": 0.903
+      },
+      {
+        "code": "E09000031",
+        "name": "Waltham Forest",
+        "official": 4.637,
+        "officialWithVeryLow": 5.481,
+        "officialPeople": 12657,
+        "defended": 3.938,
+        "undefended": 3.938
+      },
+      {
+        "code": "E06000044",
+        "name": "Portsmouth",
+        "official": 7.709,
+        "officialWithVeryLow": 9.628,
+        "officialPeople": 18069,
+        "defended": 7.013,
+        "undefended": 7.745
+      },
+      {
+        "code": "E07000224",
+        "name": "Arun",
+        "official": 4.37,
+        "officialWithVeryLow": 7.187,
+        "officialPeople": 8344,
+        "defended": 5.066,
+        "undefended": 4.929
+      },
+      {
+        "code": "E08000003",
+        "name": "Manchester",
+        "official": 8.225,
+        "officialWithVeryLow": 8.574,
+        "officialPeople": 53824,
+        "defended": 8.921,
+        "undefended": 8.921
+      },
+      {
+        "code": "E09000012",
+        "name": "Hackney",
+        "official": 1.16,
+        "officialWithVeryLow": 2.918,
+        "officialPeople": 3334,
+        "defended": 1.849,
+        "undefended": 3.048
+      },
+      {
+        "code": "E07000173",
+        "name": "Gedling",
+        "official": 6.67,
+        "officialWithVeryLow": 8.866,
+        "officialPeople": 8832,
+        "defended": 7.34,
+        "undefended": 8.125
+      },
+      {
+        "code": "E07000120",
+        "name": "Hyndburn",
+        "official": 2.567,
+        "officialWithVeryLow": 2.575,
+        "officialPeople": 2342,
+        "defended": 1.904,
+        "undefended": 1.904
+      },
+      {
+        "code": "E09000030",
+        "name": "Tower Hamlets",
+        "official": 0.657,
+        "officialWithVeryLow": 20.999,
+        "officialPeople": 2182,
+        "defended": 0.0,
+        "undefended": 15.036
+      },
+      {
+        "code": "E07000240",
+        "name": "St Albans",
+        "official": 0.652,
+        "officialWithVeryLow": 0.712,
+        "officialPeople": 1012,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000171",
+        "name": "Bassetlaw",
+        "official": 5.16,
+        "officialWithVeryLow": 5.647,
+        "officialPeople": 7180,
+        "defended": 4.514,
+        "undefended": 4.514
+      },
+      {
+        "code": "E07000041",
+        "name": "Exeter",
+        "official": 11.191,
+        "officialWithVeryLow": 11.385,
+        "officialPeople": 17552,
+        "defended": 10.546,
+        "undefended": 10.546
+      },
+      {
+        "code": "E06000010",
+        "name": "Kingston upon Hull, City of",
+        "official": 14.5,
+        "officialWithVeryLow": 88.752,
+        "officialPeople": 45506,
+        "defended": 15.138,
+        "undefended": 85.013
+      },
+      {
+        "code": "E08000014",
+        "name": "Sefton",
+        "official": 0.623,
+        "officialWithVeryLow": 5.534,
+        "officialPeople": 1997,
+        "defended": 0.0,
+        "undefended": 4.865
+      },
+      {
+        "code": "E06000045",
+        "name": "Southampton",
+        "official": 2.842,
+        "officialWithVeryLow": 3.087,
+        "officialPeople": 7311,
+        "defended": 2.221,
+        "undefended": 2.221
+      },
+      {
+        "code": "E07000110",
+        "name": "Maidstone",
+        "official": 3.509,
+        "officialWithVeryLow": 3.645,
+        "officialPeople": 6759,
+        "defended": 4.128,
+        "undefended": 4.128
+      },
+      {
+        "code": "E07000131",
+        "name": "Harborough",
+        "official": 1.795,
+        "officialWithVeryLow": 1.873,
+        "officialPeople": 1959,
+        "defended": 2.393,
+        "undefended": 2.393
+      },
+      {
+        "code": "E06000030",
+        "name": "Swindon",
+        "official": 1.781,
+        "officialWithVeryLow": 1.993,
+        "officialPeople": 4529,
+        "defended": 1.194,
+        "undefended": 1.194
+      },
+      {
+        "code": "E06000049",
+        "name": "Cheshire East",
+        "official": 1.618,
+        "officialWithVeryLow": 1.621,
+        "officialPeople": 7566,
+        "defended": 1.033,
+        "undefended": 1.033
+      },
+      {
+        "code": "E07000238",
+        "name": "Wychavon",
+        "official": 1.933,
+        "officialWithVeryLow": 2.009,
+        "officialPeople": 2827,
+        "defended": 2.498,
+        "undefended": 2.498
+      },
+      {
+        "code": "E06000026",
+        "name": "Plymouth",
+        "official": 1.186,
+        "officialWithVeryLow": 1.803,
+        "officialPeople": 3601,
+        "defended": 0.621,
+        "undefended": 0.621
+      },
+      {
+        "code": "E07000139",
+        "name": "North Kesteven",
+        "official": 3.835,
+        "officialWithVeryLow": 6.493,
+        "officialPeople": 5198,
+        "defended": 3.27,
+        "undefended": 6.488
+      },
+      {
+        "code": "E08000015",
+        "name": "Wirral",
+        "official": 0.4,
+        "officialWithVeryLow": 3.896,
+        "officialPeople": 1485,
+        "defended": 0.938,
+        "undefended": 5.227
+      },
+      {
+        "code": "E06000021",
+        "name": "Stoke-on-Trent",
+        "official": 1.893,
+        "officialWithVeryLow": 1.906,
+        "officialPeople": 5624,
+        "defended": 2.427,
+        "undefended": 2.427
+      },
+      {
+        "code": "E06000042",
+        "name": "Milton Keynes",
+        "official": 1.208,
+        "officialWithVeryLow": 1.639,
+        "officialPeople": 3630,
+        "defended": 1.723,
+        "undefended": 2.863
+      },
+      {
+        "code": "E07000039",
+        "name": "South Derbyshire",
+        "official": 4.961,
+        "officialWithVeryLow": 5.99,
+        "officialPeople": 6264,
+        "defended": 5.462,
+        "undefended": 7.003
+      },
+      {
+        "code": "E08000024",
+        "name": "Sunderland",
+        "official": 0.489,
+        "officialWithVeryLow": 0.489,
+        "officialPeople": 1554,
+        "defended": 0.985,
+        "undefended": 0.985
+      },
+      {
+        "code": "E07000093",
+        "name": "Test Valley",
+        "official": 2.953,
+        "officialWithVeryLow": 2.976,
+        "officialPeople": 4155,
+        "defended": 2.464,
+        "undefended": 1.29
+      },
+      {
+        "code": "E09000028",
+        "name": "Southwark",
+        "official": 0.0,
+        "officialWithVeryLow": 42.744,
+        "officialPeople": 0,
+        "defended": 0.487,
+        "undefended": 42.622
+      },
+      {
+        "code": "E07000215",
+        "name": "Tandridge",
+        "official": 3.576,
+        "officialWithVeryLow": 3.576,
+        "officialPeople": 3306,
+        "defended": 3.109,
+        "undefended": 3.109
+      },
+      {
+        "code": "E07000073",
+        "name": "Harlow",
+        "official": 0.454,
+        "officialWithVeryLow": 0.454,
+        "officialPeople": 533,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000032",
+        "name": "Amber Valley",
+        "official": 2.104,
+        "officialWithVeryLow": 2.121,
+        "officialPeople": 3144,
+        "defended": 2.549,
+        "undefended": 1.307
+      },
+      {
+        "code": "E06000016",
+        "name": "Leicester",
+        "official": 7.058,
+        "officialWithVeryLow": 7.916,
+        "officialPeople": 24300,
+        "defended": 7.5,
+        "undefended": 6.424
+      },
+      {
+        "code": "E07000149",
+        "name": "South Norfolk",
+        "official": 1.735,
+        "officialWithVeryLow": 1.743,
+        "officialPeople": 2804,
+        "defended": 2.157,
+        "undefended": 2.157
+      },
+      {
+        "code": "E07000134",
+        "name": "North West Leicestershire",
+        "official": 2.351,
+        "officialWithVeryLow": 2.409,
+        "officialPeople": 2866,
+        "defended": 2.764,
+        "undefended": 2.764
+      },
+      {
+        "code": "E08000029",
+        "name": "Solihull",
+        "official": 1.16,
+        "officialWithVeryLow": 1.161,
+        "officialPeople": 2635,
+        "defended": 1.571,
+        "undefended": 1.571
+      },
+      {
+        "code": "E08000030",
+        "name": "Walsall",
+        "official": 1.362,
+        "officialWithVeryLow": 1.362,
+        "officialPeople": 3870,
+        "defended": 1.769,
+        "undefended": 1.769
+      },
+      {
+        "code": "E07000234",
+        "name": "Bromsgrove",
+        "official": 1.838,
+        "officialWithVeryLow": 1.838,
+        "officialPeople": 1933,
+        "defended": 1.442,
+        "undefended": 1.442
+      },
+      {
+        "code": "E07000211",
+        "name": "Reigate and Banstead",
+        "official": 2.108,
+        "officialWithVeryLow": 2.129,
+        "officialPeople": 3261,
+        "defended": 2.493,
+        "undefended": 2.493
+      },
+      {
+        "code": "E06000032",
+        "name": "Luton",
+        "official": 1.149,
+        "officialWithVeryLow": 1.981,
+        "officialPeople": 2437,
+        "defended": 0.771,
+        "undefended": 1.621
+      },
+      {
+        "code": "E08000002",
+        "name": "Bury",
+        "official": 3.808,
+        "officialWithVeryLow": 3.82,
+        "officialPeople": 7799,
+        "defended": 3.451,
+        "undefended": 2.53
+      },
+      {
+        "code": "E08000038",
+        "name": "Barnsley",
+        "official": 1.814,
+        "officialWithVeryLow": 1.819,
+        "officialPeople": 5029,
+        "defended": 2.17,
+        "undefended": 2.17
+      },
+      {
+        "code": "E09000026",
+        "name": "Redbridge",
+        "official": 3.757,
+        "officialWithVeryLow": 3.84,
+        "officialPeople": 9632,
+        "defended": 3.405,
+        "undefended": 3.405
+      },
+      {
+        "code": "E07000174",
+        "name": "Mansfield",
+        "official": 0.337,
+        "officialWithVeryLow": 0.336,
+        "officialPeople": 424,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E08000027",
+        "name": "Dudley",
+        "official": 0.335,
+        "officialWithVeryLow": 0.381,
+        "officialPeople": 1180,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000228",
+        "name": "Mid Sussex",
+        "official": 0.918,
+        "officialWithVeryLow": 0.918,
+        "officialPeople": 1557,
+        "defended": 1.249,
+        "undefended": 1.249
+      },
+      {
+        "code": "E07000105",
+        "name": "Ashford",
+        "official": 3.129,
+        "officialWithVeryLow": 3.931,
+        "officialPeople": 4560,
+        "defended": 3.459,
+        "undefended": 3.459
+      },
+      {
+        "code": "E07000214",
+        "name": "Surrey Heath",
+        "official": 2.931,
+        "officialWithVeryLow": 2.931,
+        "officialPeople": 2725,
+        "defended": 3.258,
+        "undefended": 3.258
+      },
+      {
+        "code": "E07000245",
+        "name": "West Suffolk",
+        "official": 2.863,
+        "officialWithVeryLow": 3.351,
+        "officialPeople": 6278,
+        "defended": 3.188,
+        "undefended": 3.188
+      },
+      {
+        "code": "E06000015",
+        "name": "Derby",
+        "official": 4.47,
+        "officialWithVeryLow": 5.679,
+        "officialPeople": 12645,
+        "defended": 4.791,
+        "undefended": 5.518
+      },
+      {
+        "code": "E06000008",
+        "name": "Blackburn with Darwen",
+        "official": 2.435,
+        "officialWithVeryLow": 2.591,
+        "officialPeople": 3870,
+        "defended": 2.118,
+        "undefended": 2.118
+      },
+      {
+        "code": "E07000147",
+        "name": "North Norfolk",
+        "official": 2.367,
+        "officialWithVeryLow": 6.054,
+        "officialPeople": 3154,
+        "defended": 2.052,
+        "undefended": 5.33
+      },
+      {
+        "code": "E08000007",
+        "name": "Stockport",
+        "official": 1.673,
+        "officialWithVeryLow": 1.793,
+        "officialPeople": 5379,
+        "defended": 1.986,
+        "undefended": 1.986
+      },
+      {
+        "code": "E07000087",
+        "name": "Fareham",
+        "official": 1.612,
+        "officialWithVeryLow": 2.052,
+        "officialPeople": 2006,
+        "defended": 1.318,
+        "undefended": 2.645
+      },
+      {
+        "code": "E07000218",
+        "name": "North Warwickshire",
+        "official": 2.486,
+        "officialWithVeryLow": 2.563,
+        "officialPeople": 1766,
+        "defended": 2.766,
+        "undefended": 2.766
+      },
+      {
+        "code": "E06000052",
+        "name": "Cornwall",
+        "official": 2.829,
+        "officialWithVeryLow": 3.247,
+        "officialPeople": 19785,
+        "defended": 3.1,
+        "undefended": 3.1
+      },
+      {
+        "code": "E07000219",
+        "name": "Nuneaton and Bedworth",
+        "official": 2.563,
+        "officialWithVeryLow": 2.742,
+        "officialPeople": 3851,
+        "defended": 2.296,
+        "undefended": 2.296
+      },
+      {
+        "code": "E06000025",
+        "name": "South Gloucestershire",
+        "official": 1.42,
+        "officialWithVeryLow": 2.947,
+        "officialPeople": 4372,
+        "defended": 1.158,
+        "undefended": 3.003
+      },
+      {
+        "code": "E08000011",
+        "name": "Knowsley",
+        "official": 0.587,
+        "officialWithVeryLow": 0.587,
+        "officialPeople": 1033,
+        "defended": 0.842,
+        "undefended": 0.842
+      },
+      {
+        "code": "E07000208",
+        "name": "Epsom and Ewell",
+        "official": 2.431,
+        "officialWithVeryLow": 2.437,
+        "officialPeople": 1944,
+        "defended": 2.18,
+        "undefended": 2.18
+      },
+      {
+        "code": "E08000012",
+        "name": "Liverpool",
+        "official": 0.883,
+        "officialWithVeryLow": 1.017,
+        "officialPeople": 5536,
+        "defended": 0.635,
+        "undefended": 0.635
+      },
+      {
+        "code": "E09000008",
+        "name": "Croydon",
+        "official": 2.918,
+        "officialWithVeryLow": 2.922,
+        "officialPeople": 11850,
+        "defended": 2.676,
+        "undefended": 2.676
+      },
+      {
+        "code": "E07000084",
+        "name": "Basingstoke and Deane",
+        "official": 1.902,
+        "officialWithVeryLow": 1.902,
+        "officialPeople": 3727,
+        "defended": 1.661,
+        "undefended": 1.661
+      },
+      {
+        "code": "E06000034",
+        "name": "Thurrock",
+        "official": 1.68,
+        "officialWithVeryLow": 16.544,
+        "officialPeople": 2989,
+        "defended": 1.915,
+        "undefended": 16.55
+      },
+      {
+        "code": "E09000022",
+        "name": "Lambeth",
+        "official": 0.704,
+        "officialWithVeryLow": 11.08,
+        "officialPeople": 2466,
+        "defended": 0.474,
+        "undefended": 7.628
+      },
+      {
+        "code": "E06000006",
+        "name": "Halton",
+        "official": 1.18,
+        "officialWithVeryLow": 1.692,
+        "officialPeople": 1685,
+        "defended": 1.403,
+        "undefended": 1.403
+      },
+      {
+        "code": "E06000059",
+        "name": "Dorset",
+        "official": 4.435,
+        "officialWithVeryLow": 5.214,
+        "officialPeople": 20059,
+        "defended": 4.643,
+        "undefended": 4.643
+      },
+      {
+        "code": "E07000237",
+        "name": "Worcester",
+        "official": 3.072,
+        "officialWithVeryLow": 3.072,
+        "officialPeople": 3527,
+        "defended": 3.275,
+        "undefended": 3.275
+      },
+      {
+        "code": "E07000202",
+        "name": "Ipswich",
+        "official": 0.184,
+        "officialWithVeryLow": 5.66,
+        "officialPeople": 276,
+        "defended": 0.0,
+        "undefended": 3.765
+      },
+      {
+        "code": "E07000212",
+        "name": "Runnymede",
+        "official": 29.114,
+        "officialWithVeryLow": 29.201,
+        "officialPeople": 28577,
+        "defended": 28.933,
+        "undefended": 28.933
+      },
+      {
+        "code": "E06000043",
+        "name": "Brighton and Hove",
+        "official": 0.618,
+        "officialWithVeryLow": 0.62,
+        "officialPeople": 2132,
+        "defended": 0.795,
+        "undefended": 0.795
+      },
+      {
+        "code": "E07000082",
+        "name": "Stroud",
+        "official": 2.118,
+        "officialWithVeryLow": 3.087,
+        "officialPeople": 2911,
+        "defended": 2.295,
+        "undefended": 3.982
+      },
+      {
+        "code": "E06000033",
+        "name": "Southend-on-Sea",
+        "official": 1.441,
+        "officialWithVeryLow": 3.135,
+        "officialPeople": 2882,
+        "defended": 1.612,
+        "undefended": 1.612
+      },
+      {
+        "code": "E07000011",
+        "name": "Huntingdonshire",
+        "official": 14.528,
+        "officialWithVeryLow": 16.457,
+        "officialPeople": 31564,
+        "defended": 14.697,
+        "undefended": 14.255
+      },
+      {
+        "code": "E06000062",
+        "name": "West Northamptonshire",
+        "official": 1.94,
+        "officialWithVeryLow": 2.343,
+        "officialPeople": 8925,
+        "defended": 2.104,
+        "undefended": 2.104
+      },
+      {
+        "code": "E08000018",
+        "name": "Rotherham",
+        "official": 0.913,
+        "officialWithVeryLow": 1.227,
+        "officialPeople": 2675,
+        "defended": 1.075,
+        "undefended": 1.075
+      },
+      {
+        "code": "E07000244",
+        "name": "East Suffolk",
+        "official": 3.609,
+        "officialWithVeryLow": 4.803,
+        "officialPeople": 10698,
+        "defended": 3.477,
+        "undefended": 5.09
+      },
+      {
+        "code": "E07000077",
+        "name": "Uttlesford",
+        "official": 1.779,
+        "officialWithVeryLow": 1.795,
+        "officialPeople": 1783,
+        "defended": 1.894,
+        "undefended": 1.894
+      },
+      {
+        "code": "E07000229",
+        "name": "Worthing",
+        "official": 1.774,
+        "officialWithVeryLow": 2.114,
+        "officialPeople": 2294,
+        "defended": 1.667,
+        "undefended": 3.12
+      },
+      {
+        "code": "E08000022",
+        "name": "North Tyneside",
+        "official": 0.604,
+        "officialWithVeryLow": 0.604,
+        "officialPeople": 1483,
+        "defended": 0.7,
+        "undefended": 0.7
+      },
+      {
+        "code": "E06000003",
+        "name": "Redcar and Cleveland",
+        "official": 1.409,
+        "officialWithVeryLow": 1.41,
+        "officialPeople": 2259,
+        "defended": 1.502,
+        "undefended": 1.502
+      },
+      {
+        "code": "E09000010",
+        "name": "Enfield",
+        "official": 7.945,
+        "officialWithVeryLow": 10.981,
+        "officialPeople": 24635,
+        "defended": 8.035,
+        "undefended": 8.323
+      },
+      {
+        "code": "E08000025",
+        "name": "Birmingham",
+        "official": 1.948,
+        "officialWithVeryLow": 2.395,
+        "officialPeople": 21737,
+        "defended": 2.036,
+        "undefended": 2.357
+      },
+      {
+        "code": "E06000058",
+        "name": "Bournemouth, Christchurch and Poole",
+        "official": 2.926,
+        "officialWithVeryLow": 3.129,
+        "officialPeople": 13521,
+        "defended": 3.011,
+        "undefended": 3.138
+      },
+      {
+        "code": "E06000047",
+        "name": "County Durham",
+        "official": 1.053,
+        "officialWithVeryLow": 1.239,
+        "officialPeople": 6604,
+        "defended": 0.97,
+        "undefended": 1.257
+      },
+      {
+        "code": "E06000001",
+        "name": "Hartlepool",
+        "official": 1.569,
+        "officialWithVeryLow": 2.149,
+        "officialPeople": 1740,
+        "defended": 1.63,
+        "undefended": 1.63
+      },
+      {
+        "code": "E07000130",
+        "name": "Charnwood",
+        "official": 7.368,
+        "officialWithVeryLow": 8.313,
+        "officialPeople": 15563,
+        "defended": 7.314,
+        "undefended": 5.279
+      },
+      {
+        "code": "E08000023",
+        "name": "South Tyneside",
+        "official": 0.053,
+        "officialWithVeryLow": 0.053,
+        "officialPeople": 95,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000099",
+        "name": "North Hertfordshire",
+        "official": 1.118,
+        "officialWithVeryLow": 1.118,
+        "officialPeople": 1592,
+        "defended": 1.07,
+        "undefended": 1.07
+      },
+      {
+        "code": "E08000010",
+        "name": "Wigan",
+        "official": 4.889,
+        "officialWithVeryLow": 5.087,
+        "officialPeople": 18112,
+        "defended": 4.936,
+        "undefended": 4.305
+      },
+      {
+        "code": "E09000013",
+        "name": "Hammersmith and Fulham",
+        "official": 0.044,
+        "officialWithVeryLow": 12.732,
+        "officialPeople": 105,
+        "defended": 0.0,
+        "undefended": 8.804
+      },
+      {
+        "code": "E06000020",
+        "name": "Telford and Wrekin",
+        "official": 0.644,
+        "officialWithVeryLow": 0.647,
+        "officialPeople": 1307,
+        "defended": 0.602,
+        "undefended": 0.602
+      },
+      {
+        "code": "E08000031",
+        "name": "Wolverhampton",
+        "official": 1.688,
+        "officialWithVeryLow": 1.718,
+        "officialPeople": 4631,
+        "defended": 1.66,
+        "undefended": 1.66
+      },
+      {
+        "code": "E09000020",
+        "name": "Kensington and Chelsea",
+        "official": 0.026,
+        "officialWithVeryLow": 0.979,
+        "officialPeople": 57,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E07000118",
+        "name": "Chorley",
+        "official": 1.444,
+        "officialWithVeryLow": 1.834,
+        "officialPeople": 1854,
+        "defended": 1.435,
+        "undefended": 1.435
+      },
+      {
+        "code": "E07000035",
+        "name": "Derbyshire Dales",
+        "official": 4.978,
+        "officialWithVeryLow": 5.012,
+        "officialPeople": 4255,
+        "defended": 4.969,
+        "undefended": 4.969
+      },
+      {
+        "code": "E09000004",
+        "name": "Bexley",
+        "official": 1.659,
+        "officialWithVeryLow": 11.041,
+        "officialPeople": 3958,
+        "defended": 1.666,
+        "undefended": 11.191
+      },
+      {
+        "code": "E09000033",
+        "name": "Westminster",
+        "official": 0.004,
+        "officialWithVeryLow": 11.618,
+        "officialPeople": 12,
+        "defended": 0.0,
+        "undefended": 12.097
+      },
+      {
+        "code": "E09000001",
+        "name": "City of London",
+        "official": 0.0,
+        "officialWithVeryLow": 5.365,
+        "officialPeople": 0,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E09000007",
+        "name": "Camden",
+        "official": 0.0,
+        "officialWithVeryLow": 0.0,
+        "officialPeople": 0,
+        "defended": 0.0,
+        "undefended": 0.0
+      },
+      {
+        "code": "E09000019",
+        "name": "Islington",
+        "official": 0.0,
+        "officialWithVeryLow": 0.0,
+        "officialPeople": 0,
+        "defended": 0.0,
+        "undefended": 0.0
+      }
+    ]
+  },
+  "councilsWithNoExposure": {
+    "defended": 49,
+    "undefended": 33
+  }
+}

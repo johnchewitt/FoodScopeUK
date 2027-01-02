@@ -1,7 +1,7 @@
 /**
  * Place figures of a council profile (Release 2, Stages 10 and 11): addressable locations and
- * streets (OS open identifiers), registered care homes (CQC) and residents exposed to flooding (EA
- * flood extents). Pure functions: the key figures, the insights section, the comparison and the map all
+ * streets (OS open identifiers), registered care homes (CQC) and people at risk of flooding (EA
+ * counts and flood extents). Pure functions: the key figures, the insights section, the comparison and the map all
  * read `placeFigures`, so a figure and the reason it is missing are stated once.
  *
  * - A dataset that is not published yet, or that does not cover the nation, gives a reason in plain
@@ -19,7 +19,7 @@ import type { IdentifiersCouncilCounts } from "@/types/generated/identifiers-cou
 import type { Indicator } from "@/types/indicator";
 import {
   careHomesIndicator,
-  floodResidentsIndicator,
+  floodOfficialIndicator,
   identifierRow,
   uprnsIndicator,
   usrnsIndicator,
@@ -85,6 +85,32 @@ export interface FloodExposure {
   share: number | null;
 }
 
+/** The Environment Agency's own count (S46), at a yearly chance of 1 in 1,000 or more. */
+export interface OfficialFlood {
+  homes: number;
+  /** Homes times the Agency's average household, so not a Census count. */
+  people: number;
+  /** Share of the council's people, on the Agency's own base. */
+  share: number;
+  /** People where the yearly chance is 1 in 100 or more. */
+  likelier: number;
+  /** People where it is below 1 in 1,000: published, but not in `people`. */
+  veryLow: number;
+}
+
+/** The Agency's count: its High, Medium and Low bands. Very Low is given apart, never added in. */
+export function officialFlood(row: HazardFloodExposure["councils"][number]): OfficialFlood {
+  const { homes, people, sharePercent } = row.official;
+  const counted = (b: typeof people) => b.high + b.medium + b.low;
+  return {
+    homes: counted(homes),
+    people: counted(people),
+    share: counted(sharePercent) / 100,
+    likelier: people.high + people.medium,
+    veryLow: people.veryLow,
+  };
+}
+
 /** Whether defences are taken to work as designed, or not to be there at all. */
 export type Defences = "defended" | "undefended";
 
@@ -117,8 +143,8 @@ const LABELS: Record<PlaceKey, Base> = {
   care: { key: "care", label: "Registered care homes (CQC)", shortLabel: "Care homes" },
   flood: {
     key: "flood",
-    label: "Residents exposed to flooding, defences working",
-    shortLabel: "Flooding, defended",
+    label: "People at risk of flooding (Environment Agency)",
+    shortLabel: "Flood risk",
   },
 };
 
@@ -202,17 +228,12 @@ export function placeFigures(c: CouncilRow, data: PlaceData): PlaceFigure[] {
       (doc) => {
         const row = doc.councils.find((r) => r.code === c.code);
         if (!row) return absent("flood", "Not in this edition of the data.");
-        const e = floodExposure(row, "defended");
-        const without = floodExposure(row, "undefended");
+        const e = officialFlood(row);
         return {
           ...LABELS.flood,
           state: "ready",
-          indicator: floodResidentsIndicator(c, doc, e, "defended"),
-          detail:
-            e.share === null
-              ? `${formatCount(e.areas)} small areas`
-              : // The second state first: Boston has nobody exposed with defences and 92 % without.
-                `${formatShare(without.share)} if no defences · ${formatShare(e.share)} with them`,
+          indicator: floodOfficialIndicator(c, doc, e),
+          detail: `${formatShare(e.share)} of people · ${formatMonth(doc.official.edition)}`,
         };
       },
     ),

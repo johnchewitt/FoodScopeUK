@@ -313,5 +313,14 @@
     "licence": "Open Government Licence v3.0",
     "status": "verified",
     "notes": "Land in England at risk of flooding from rivers or the sea in the present day, at two likelihoods (1 in 100 a year for rivers with 1 in 200 for the sea, and 1 in 1,000 for both), each with defences working as designed and with no defences. EPSG:27700; updates planned every three months. No depth, speed or duration, and no scenario in which a defence fails. The exposure dataset counts small areas by population-weighted centroid in extent: a stated approximation, never a property-level assessment. National geodatabase ZIP of 3.0 GB, fetched 31 December 2026: 2.2 million polygons in four layers. Only the exposed small areas are kept. (c) Environment Agency copyright and/or database right."
+  },
+  {
+    "id": "S46",
+    "title": "Risk of Flooding from Rivers and Sea - Key Summary Information",
+    "publisher": "Environment Agency",
+    "url": "https://www.data.gov.uk/dataset/risk-of-flooding-from-rivers-and-sea-key-summary-information1",
+    "licence": "Open Government Licence v3.0",
+    "status": "verified",
+    "notes": "The Agency's own counts of properties and people at risk of flooding from rivers and the sea, by council among other areas, in four bands of yearly chance. People are residential properties (National Receptor Dataset 2023) times an average household of 2.38, so they are not Census residents. Takes account of the presence and condition of flood defences, including the chance that they fail or are overtopped. December 2026 edition, fetched 2 January 2027; updates planned every three months. England only. (c) Environment Agency copyright and/or database right."
   }
 ]

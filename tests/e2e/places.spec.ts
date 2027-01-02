@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * Places, streets and care in Local Authority Profiles (Release 2, Stages 10 and 11; review of 30
  * December 2026) against the published care homes (CQC care directory with filters, 1 December 2026)
- * and flood exposure (S45, fetched 31 December 2026).
+ * and flood risk (S46, December 2026; our estimates from S45, fetched 31 December 2026).
  * The expected counts were recounted from the provided file without pipeline or app code
  * (docs/reviews). The county figures use the build of CQC's weekly directory (the fallback, 23
  * December 2026), served in place of the published file.
@@ -140,8 +140,8 @@ test("every key figure can be reached with a mouse at 1366 px", async ({ page })
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("./?m=profiles&lad=E08000003");
   // Every figure is published for an English council, so there is no "Not published yet" card.
-  const last = kpis(page).getByRole("article", { name: "Residents exposed to flooding, defences working" });
-  await expect(last).toContainText("49,200", { timeout: 30_000 });
+  const last = kpis(page).getByRole("article", { name: "People at risk of flooding (Environment Agency)" });
+  await expect(last).toContainText("53,800", { timeout: 30_000 });
   await expect(kpis(page).getByRole("article", { name: "Not published yet" })).toHaveCount(0);
   const more = page.getByRole("button", { name: "More key figures" });
   await expect(more).toBeVisible();
@@ -212,7 +212,7 @@ for (const vp of [
   { name: "desktop", width: 1920, height: 1080 },
   { name: "phone", width: 390, height: 844 },
 ]) {
-  test(`${vp.name}: flood exposure with defences working and without, side by side and never subtracted`, async ({
+  test(`${vp.name}: the Agency's flood count first, then our estimates with and without defences`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -220,11 +220,13 @@ for (const vp of [
     await mapReady(page);
     if (vp.name === "phone") await page.locator("header button[aria-controls=insights-panel]").click();
     const section = places(page);
-    await expect(section).toContainText("Residents exposed to flooding, defences working", {
+    await expect(section).toContainText("People at risk of flooding (Environment Agency)", {
       timeout: 30_000,
     });
+    await expect(section).toContainText("14.7 % of people, in 7,419 homes.");
+    await expect(section).toContainText("Flood exposure (our estimate), defences working");
     await expect(section).toContainText("13.2 % of residents. None of them");
-    await expect(section).toContainText("Residents exposed to flooding, without defences");
+    await expect(section).toContainText("Flood exposure (our estimate), without defences");
     await expect(section).toContainText("8.7 % of residents. All of them");
     await expect(section).toContainText("more residents are exposed with defences than without");
     await expect(section).not.toContainText("protected");
@@ -240,13 +242,16 @@ for (const vp of [
   });
 }
 
-test("comparison: flood exposure in both states, with shares", async ({ page }) => {
+test("comparison: the Agency's flood count and both estimates, with shares", async ({ page }) => {
   await page.goto("./?m=profiles&lad=E07000145&cmp=E08000003,N09000003&view=compare");
   const table = page.getByRole("table", { name: "Council comparison" });
-  const working = table.getByRole("row", { name: /^Residents exposed to flooding, defences working/ });
+  const official = table.getByRole("row", { name: /^People at risk of flooding/ });
+  await expect(official).toContainText("14.7 % of people", { timeout: 40_000 });
+  await expect(official).toContainText("Data unavailable"); // Belfast
+  const working = table.getByRole("row", { name: /^Flood exposure \(our estimate\), defences working/ });
   await expect(working).toContainText("13.2 % of residents", { timeout: 40_000 });
   await expect(working).toContainText("Data unavailable"); // Belfast
   await expect(
-    table.getByRole("row", { name: /^Residents exposed to flooding, without defences/ }),
+    table.getByRole("row", { name: /^Flood exposure \(our estimate\), without defences/ }),
   ).toContainText("8.7 % of residents");
 });

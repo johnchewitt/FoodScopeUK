@@ -119,3 +119,11 @@ Built from `main` (aff807d), with John's agreement. Decision and reasons: ADR-00
 **Not checked**
 - The figures against the Agency's own counts of people at risk by council (B93). The centroid test probably undercounts.
 - Safari, Firefox, a screen reader or a real phone.
+
+## Addendum — 2 January 2027: checked against the Agency's own counts (B93)
+
+Our estimates were compared with the Environment Agency's counts for all 296 councils (S46). They are too low where people live behind defences, so the Agency's count is now the headline and ours sit below it. Results and decision: ADR-0029, fifth amendment; every council: `pipeline/reports/hazards-qa-2027-01-02.json`.
+
+The comparison was made twice, by the build and by a separate script, with the same results. The estimates themselves did not change.
+
+![Great Yarmouth: the Agency's count first, our estimates below](../reviews/2026-12-30/flood-official-2027-01-02.jpg)

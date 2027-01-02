@@ -214,8 +214,8 @@ export function InsightsPanel() {
               {familySnapshot(manifest.data, "hazard") && (
                 <StatusItem
                   tone="ok"
-                  title={`Flood exposure snapshot ${familySnapshot(manifest.data, "hazard")}`}
-                  detail="Residents of small areas in England where flooding from rivers or the sea is likely enough to be mapped (Environment Agency). Used by Local Authority Profiles."
+                  title={`Flood risk snapshot ${familySnapshot(manifest.data, "hazard")}`}
+                  detail="The Environment Agency's count of people at risk from rivers and the sea per council in England, with our estimates of residents in its flood extents. Used by Local Authority Profiles."
                 />
               )}
               {manifest.isError ? (

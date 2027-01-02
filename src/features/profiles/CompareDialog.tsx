@@ -17,6 +17,7 @@ import {
   concentrationIndicator,
   decileShareIndicator,
   densityIndicator,
+  floodOfficialIndicator,
   floodResidentsIndicator,
   landAreaIndicator,
   NI_STORE_COVERAGE,
@@ -31,6 +32,7 @@ import {
   careAuthority,
   careHomeRate,
   floodExposure,
+  officialFlood,
   placeFigures,
   type Defences,
   type PlaceKey,
@@ -121,6 +123,20 @@ function CareCell({ p, c, beds = false }: { p: ProfileData; c: CouncilRow; beds?
         {beds ? `${formatCount(a.beds ?? 0)} registered beds` : `${formatCount(a.careHomes)} homes`}
         {a.tier === "county" ? `, whole of ${a.name} county` : ""}
       </span>
+    </>
+  );
+}
+
+/** The Agency's own count, with its share beside it. */
+function OfficialFloodCell({ p, c }: { p: ProfileData; c: CouncilRow }) {
+  const doc = p.flood.doc;
+  const row = c.nation === "England" ? doc?.councils.find((r) => r.code === c.code) : undefined;
+  if (!doc || !row) return placeCell(p, c, "flood") as ReactNode;
+  const e = officialFlood(row);
+  return (
+    <>
+      <Metric compact indicator={floodOfficialIndicator(c, doc, e)} />
+      <span className="table-sub">{formatShare(e.share)} of people</span>
     </>
   );
 }
@@ -350,14 +366,21 @@ function CompareBody() {
             {p.flood.listed && (
               <>
                 <CompareRow
-                  label="Residents exposed to flooding, defences working"
+                  label="People at risk of flooding (Environment Agency)"
+                  comparability="england"
+                  cells={cols.map((x) => (
+                    <OfficialFloodCell p={p} c={x.c} />
+                  ))}
+                />
+                <CompareRow
+                  label="Flood exposure (our estimate), defences working"
                   comparability="england"
                   cells={cols.map((x) => (
                     <FloodCell p={p} c={x.c} defences="defended" />
                   ))}
                 />
                 <CompareRow
-                  label="Residents exposed to flooding, without defences"
+                  label="Flood exposure (our estimate), without defences"
                   comparability="england"
                   cells={cols.map((x) => (
                     <FloodCell p={p} c={x.c} defences="undefended" />

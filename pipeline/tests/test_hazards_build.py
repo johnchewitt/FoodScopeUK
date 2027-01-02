@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
+import zipfile
 from pathlib import Path
 
 import numpy as np
+import openpyxl
 import pyogrio
 import pytest
 from shapely import Polygon, box, to_wkb
@@ -19,6 +22,8 @@ from foodscope_pipeline.hazards import (
     build_hazards,
     derive_area_flags,
 )
+
+from foodscope_pipeline.sources.ea_flood_counts import BAND_HEADS, FloodCountsError, read_flood_counts
 
 SCHEMAS = Path(__file__).resolve().parents[2] / "schemas"
 CONFIG = Path(__file__).resolve().parents[1] / "foodscope_pipeline" / "config" / "hazard_sources.json"
@@ -65,6 +70,49 @@ def scenario(tmp_path: Path) -> Path:
     return folder
 
 
+HOMES = {"Alpha": (10, 20, 30, 40), "Beta": (0, 0, 5, 0)}
+
+
+def make_counts(homes: dict[str, tuple[int, ...]] = HOMES, household: float = 2.5, stated: float | None = None,
+                editions: tuple[str, str] = ("202612", "202612"), omit: tuple[str, ...] = ()) -> bytes:
+    """The Agency's ZIP of two workbooks, laid out as published, with obviously synthetic councils."""
+    total = tuple(sum(h[i] for h in homes.values()) for i in range(4))
+    rows = [*homes.items(), ("TOTAL", total)]
+
+    def workbook(about: str, lines: list[tuple]) -> bytes:
+        book = openpyxl.Workbook()
+        book.active.append((about,))
+        sheet = book.create_sheet("LA")
+        for line in lines:
+            sheet.append(line)
+        out = io.BytesIO()
+        book.save(out)
+        return out.getvalue()
+
+    people = [("PEOPLE AT RISK BY LOCAL AUTHORITY",), (), (None, *BAND_HEADS)]
+    people += [(n, *(v * household for v in h), sum(h) * household) for n, h in rows]
+    people += [("PERCENTAGE OF PEOPLE AT RISK BY LOCAL AUTHORITY",), (), (None, *(f"{h} %" for h in BAND_HEADS))]
+    people += [(n, *(v / 10 for v in h), sum(h) / 10) for n, h in rows]
+    kinds = [("PROPERTIES AT RISK BY LOCAL AUTHORITY - BREAKDOWN BY PROPERTY TYPE",), (), (None, "High Risk"),
+             (None, *("Residential", "Non-residential", "Unclassified") * 4)]
+    kinds += [(n, *(x for v in h for x in (v, 7, 7))) for n, h in rows if n not in omit]
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr(f"DATA/RoFRS_PeopleAtRisk_v{editions[0]}.xlsx",
+                   workbook(f"times the average household size of {stated or household:.2f}, as reported", people))
+        z.writestr(f"DATA/RoFRS_PropertiesAtRisk_v{editions[1]}.xlsx", workbook("about", kinds))
+    return out.getvalue()
+
+
+CODES = {"Alpha": "E09000001", "Beta": "E08000002"}
+
+
+def read_counts(tmp: Path, codes: dict[str, str] = CODES, **over: object) -> dict:
+    path = tmp / "counts.zip"
+    path.write_bytes(make_counts(**over))
+    return read_flood_counts(path, codes)
+
+
 @pytest.fixture
 def inputs(tmp_path: Path, scenario: Path) -> HazardsInputs:
     body, found = derive_area_flags(str(make_extents(tmp_path)), scenario, WANTED)
@@ -81,7 +129,14 @@ def inputs(tmp_path: Path, scenario: Path) -> HazardsInputs:
         {"code": "E08000002", "name": "Beta", "nation": "England"},
         {"code": "W06000009", "name": "Gamma", "nation": "Wales"},
     ]}))
-    return HazardsInputs(raw_folder=raw, scenario_dir=scenario, lad_indicators=lad)
+    counts = tmp_path / "counts"
+    counts.mkdir()
+    zipped = make_counts()
+    (counts / "counts.zip").write_bytes(zipped)
+    (counts / "index.json").write_text(json.dumps({"files": [
+        {"id": "ea.rofrs_key_summary", "file": "counts.zip", "sourceId": "S46", "url": "https://example.invalid/c.zip",
+         "sha256": hashlib.sha256(zipped).hexdigest(), "retrievedAt": "2027-01-02T12:00:00Z"}]}))
+    return HazardsInputs(raw_folder=raw, counts_folder=counts, scenario_dir=scenario, lad_indicators=lad)
 
 
 def build(tmp: Path, inputs: HazardsInputs) -> dict:
@@ -106,7 +161,7 @@ def test_build_counts_each_state_of_the_defences(tmp_path: Path, inputs: Hazards
     alpha, beta = (next(r for r in doc["councils"] if r["code"] == c) for c in ("E09000001", "E08000002"))
     # a2 is only in the likelier extent, and still counts in "any".
     assert alpha["defended"] == {"higher": {"areas": 2, "population": 300}, "any": {"areas": 2, "population": 300}}
-    assert beta == {
+    assert {k: v for k, v in beta.items() if k != "official"} == {
         "code": "E08000002", "areas": 3, "population": 1200,
         "defended": {"higher": {"areas": 0, "population": 0}, "any": {"areas": 1, "population": 300}},
         "undefended": {"higher": {"areas": 2, "population": 700}, "any": {"areas": 2, "population": 700}}}
@@ -122,7 +177,7 @@ def test_build_writes_a_sidecar_and_a_report_and_repeats_exactly(tmp_path: Path,
     out = tmp_path / "out" / "snapshots" / SNAPSHOT / "hazard"
     sidecar = json.loads((out / "flood-exposure.provenance.json").read_text())
     assert (sidecar["id"], sidecar["provenance"]) == ("hazard.flood_exposure", "derived")
-    assert sidecar["sourceIds"] == ["S15", "S18", "S45"]
+    assert sidecar["sourceIds"] == ["S15", "S18", "S45", "S46"]
     qa = json.loads((tmp_path / "reports" / f"hazards-qa-{SNAPSHOT}.json").read_text())
     assert qa["councilsWithNoExposure"] == {"defended": 0, "undefended": 0}
     first = (out / "flood-exposure.json").read_bytes()
@@ -171,6 +226,40 @@ def test_build_refuses_rows_it_does_not_recognise(tmp_path: Path, inputs: Hazard
 
 
 def test_build_needs_the_fetch_first(tmp_path: Path, inputs: HazardsInputs) -> None:
-    missing = HazardsInputs(tmp_path / "missing", inputs.scenario_dir, inputs.lad_indicators)
-    with pytest.raises(HazardsBuildError, match="fetch-hazards"):
+    missing = HazardsInputs(tmp_path / "missing", inputs.counts_folder, inputs.scenario_dir, inputs.lad_indicators)
+    with pytest.raises(HazardsBuildError, match="run the fetch"):
         build(tmp_path, missing)
+
+
+def test_build_carries_the_agencys_own_counts_beside_the_estimates(tmp_path: Path, inputs: HazardsInputs) -> None:
+    doc = build(tmp_path, inputs)
+    alpha = next(c for c in doc["councils"] if c["code"] == "E09000001")
+    assert alpha["official"]["homes"] == {"high": 10, "medium": 20, "low": 30, "veryLow": 40}
+    assert alpha["official"]["people"]["low"] == 75
+    assert doc["official"] == {"product": "Risk of Flooding from Rivers and Sea - Key Summary Information",
+                               "edition": "2026-12", "householdSize": 2.5}
+    assert doc["totals"]["official"]["homes"]["low"] == 35
+    assert doc["extentsRetrieved"] == "2026-12-31"
+    qa = json.loads((tmp_path / "reports" / f"hazards-qa-{SNAPSHOT}.json").read_text())["againstOfficialCounts"]
+    # Alpha: all 300 residents estimated exposed (100 %) against 6 % by the Agency; Very Low is kept apart.
+    row = next(r for r in qa["councils"] if r["code"] == "E09000001")
+    assert (row["official"], row["officialWithVeryLow"], row["defended"]) == (6.0, 10.0, 100.0)
+    assert qa["defendedAgainstOfficial"]["councils"] == 2
+
+
+def test_a_council_with_nobody_at_risk_may_be_left_out_of_the_properties_workbook(tmp_path: Path) -> None:
+    counts = read_counts(tmp_path, homes={"Alpha": (1, 2, 3, 4), "Beta": (0, 0, 0, 0)}, omit=("Beta",))
+    assert counts["councils"]["E08000002"]["homes"] == {"high": 0, "medium": 0, "low": 0, "veryLow": 0}
+    with pytest.raises(FloodCountsError, match="same councils"):
+        read_counts(tmp_path, omit=("Beta",))  # five homes at risk: a gap, not a zero
+
+
+@pytest.mark.parametrize(("over", "message"), [
+    ({"stated": 2.4}, "homes ×"),
+    ({"editions": ("202612", "202609")}, "different editions"),
+    ({"codes": {"Alpha": "E09000001"}}, "not recognised: Beta"),
+    ({"codes": {**CODES, "Delta": "E07000009"}}, "councils missing"),
+])
+def test_the_agencys_workbooks_must_reconcile(tmp_path: Path, over: dict, message: str) -> None:
+    with pytest.raises(FloodCountsError, match=message):
+        read_counts(tmp_path, **over)

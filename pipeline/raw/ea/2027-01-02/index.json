@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "snapshot": "2027-01-02",
+  "files": [
+    {
+      "id": "ea.rofrs_key_summary",
+      "file": "RoFRS_KeySummaryInfo.zip",
+      "url": "https://environment.data.gov.uk/api/file/download?fileDataSetId=03068e80-a88b-418d-bd3d-8d8caf4f3c62&fileName=RoFRS_KeySummaryInfo.zip",
+      "sourceId": "S46",
+      "licence": "Open Government Licence v3.0",
+      "description": "Risk of Flooding from Rivers and Sea - Key Summary Information, Environment Agency",
+      "httpStatus": 200,
+      "bytes": 909513,
+      "sha256": "5d393f569c3a9834bfdeeea320c95b81ec7612f8eed3a2056b9e9e4e2e02aa8e",
+      "retrievedAt": "2027-01-02T11:49:05Z"
+    }
+  ]
+}

@@ -336,7 +336,7 @@ test.describe("Key figures are never hidden", () => {
     // Five Stage 5 figures, care homes, UPRNs, USRNs and flooding: every figure is published.
     const last = page.locator(".kpi-card").nth(8);
     await expect(page.locator(".kpi-card")).toHaveCount(9);
-    await expect(last).toContainText("49,200", { timeout: 60_000 });
+    await expect(last).toContainText("53,800", { timeout: 60_000 });
     await expect(strip).toHaveAttribute("data-overflow-end", "true");
     await expect(strip).toHaveAttribute("tabindex", "0");
     await strip.focus();
